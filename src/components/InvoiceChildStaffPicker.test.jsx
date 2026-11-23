@@ -35,7 +35,7 @@ it('searches 50 staff without accents, filters roles and retains selections hidd
   await actor.click(screen.getByRole('button', { name:'Xóa bộ lọc' }))
   expect(screen.getByRole('checkbox', { name:'Đặng Thị Hồng' })).toBeChecked()
   await actor.click(screen.getByRole('button', { name:'Xong' }))
-  expect(onChange).toHaveBeenCalledWith([{ staff_id:50 }])
+  expect(onChange).toHaveBeenCalledWith([{ staff_id: 50, staff_name: 'Đặng Thị Hồng' }])
 })
 
 it('loads all pages and cancellation does not publish draft changes', async () => {

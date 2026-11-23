@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import CustomerOverview from './CustomerOverview'
 import { executeTreatment, getCustomerOverview, updateTreatmentHistoryNote } from '../api/resources'
-import { today } from '../utils/format'
 
 vi.mock('../auth/AuthProvider', () => ({ useAuth: () => ({ user: { system_role: 'STAFF', branch_id: 1 } }) }))
 vi.mock('./AppShell', () => ({ useBranch: () => ({ branchId: 1 }) }))
@@ -38,7 +37,7 @@ it('chưa ký: phải xác nhận, quay lại giữ ghi chú và không gửi AP
   await actor.click(screen.getByRole('button', { name: /Xác nhận/i }))
   await actor.click(screen.getByRole('button', { name: 'Ghi nhận không có chữ ký' }))
   await waitFor(() => expect(executeTreatment).toHaveBeenCalledTimes(1))
-  expect(executeTreatment.mock.calls[0][0]).toEqual({ treatment_id: 36, staffs: [], note: 'Da nhạy cảm', execution_date: today() })
+  expect(executeTreatment.mock.calls[0][0]).toEqual({ treatment_id: 36, staffs: [], note: 'Da nhạy cảm' })
 })
 
 it('lỗi API giữ dữ liệu, khoá gửi lại để tránh trừ trùng', async () => {

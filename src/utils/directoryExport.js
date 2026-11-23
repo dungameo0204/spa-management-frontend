@@ -89,10 +89,57 @@ export async function loadReportRows(type, filters = {}) {
   return rows
 }
 
-export function inventoryExportRows(products, branchId) {
-  return products.flatMap(product => {
-    const entries = branchId ? (product.inventory || []).filter(entry => Number(entry.branch_id) === Number(branchId)) : product.inventory || []
-    return (entries.length ? entries : [{ branch_name: branchId ? 'Cơ sở của bạn' : 'Chưa có tồn kho', quantity: 0 }]).map(entry => ({ name: product.name, unit: product.unit, branch_name: entry.branch_name || 'Cơ sở của bạn', quantity: entry.quantity ?? 0 }))
+export function inventoryExportRows(products, branchId, branches = [], fallbackBranchName = '') {
+  const knownBranches = new Map()
+  ;(branches || []).forEach(branch => {
+    if (branch?.id != null && branch?.name) knownBranches.set(Number(branch.id), branch.name)
+  })
+  ;(products || []).forEach(product => {
+    ;(product.inventory || []).forEach(entry => {
+      if (entry?.branch_id != null && entry?.branch_name && !knownBranches.has(Number(entry.branch_id))) {
+        knownBranches.set(Number(entry.branch_id), entry.branch_name)
+      }
+    })
+  })
+  const branchList = [...knownBranches.entries()].map(([id, name]) => ({ id, name }))
+  const targetBranches = branchId
+    ? branchList.filter(branch => Number(branch.id) === Number(branchId))
+    : branchList
+
+  return (products || []).flatMap(product => {
+    const inventory = product.inventory || []
+    if (targetBranches.length) {
+      return targetBranches.map(branch => {
+        const entry = inventory.find(item => Number(item.branch_id) === Number(branch.id))
+        return {
+          product_id: product.id,
+          branch_id: branch.id,
+          name: product.name,
+          unit: product.unit,
+          branch_name: entry?.branch_name || branch.name,
+          quantity: entry?.quantity ?? 0,
+        }
+      })
+    }
+    const entries = branchId ? inventory.filter(entry => Number(entry.branch_id) === Number(branchId)) : inventory
+    if (entries.length) {
+      return entries.map(entry => ({
+        product_id: product.id,
+        branch_id: entry.branch_id,
+        name: product.name,
+        unit: product.unit,
+        branch_name: entry.branch_name || fallbackBranchName || (entry.branch_id ? `Cơ sở #${entry.branch_id}` : ''),
+        quantity: entry.quantity ?? 0,
+      }))
+    }
+    return [{
+      product_id: product.id,
+      branch_id: branchId || null,
+      name: product.name,
+      unit: product.unit,
+      branch_name: fallbackBranchName || (branchId ? `Cơ sở #${branchId}` : ''),
+      quantity: 0,
+    }]
   })
 }
 

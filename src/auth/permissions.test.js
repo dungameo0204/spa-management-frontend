@@ -25,9 +25,10 @@ describe('phân quyền sản phẩm', () => {
 describe('quyền hoàn tác buổi thực hiện', () => {
   const now = new Date('2026-10-28T05:00:00Z')
   const history = { branch_id: 7, execution_date: '2026-10-28 09:00:00', created_at: '2026-10-28 09:01:00' }
-  it('cho nhân viên hoàn tác tại cơ sở trong token, không giới hạn ngày', () => {
+  it('chỉ cho nhân viên hoàn tác buổi thực hiện hôm nay tại cơ sở trong token, chặn buổi quá khứ', () => {
     expect(canUndoTreatmentExecution(staff, history, now)).toBe(true)
-    expect(canUndoTreatmentExecution(staff, { branch_id: 7, execution_date: '2020-01-01', created_at: '2020-01-01' }, now)).toBe(true)
+    expect(canUndoTreatmentExecution(staff, { branch_id: 7, execution_date: '2026-10-27 09:00:00', created_at: '2026-10-27 09:00:00' }, now)).toBe(false)
+    expect(canUndoTreatmentExecution(staff, { branch_id: 7, execution_date: '2020-01-01', created_at: '2020-01-01' }, now)).toBe(false)
   })
   it.each([
     { branch_id: 8 }, { branch_id: null },

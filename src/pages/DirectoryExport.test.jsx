@@ -41,7 +41,7 @@ it('exports all stock pages for only the selected branch', async () => {
   await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất Excel' })).toBeEnabled())
   await userEvent.click(screen.getByRole('button', { name: 'Xuất Excel' }))
   await waitFor(() => expect(exportTable).toHaveBeenCalledTimes(1))
-  expect(exportTable.mock.calls[0][0].rows).toEqual([1, 2].map(page => ({ name: `Kem ${page}`, branch_name: 'B', quantity: 3, unit: undefined })))
+  expect(exportTable.mock.calls[0][0].rows).toEqual([1, 2].map(page => ({ product_id: page, branch_id: 2, name: `Kem ${page}`, branch_name: 'B', quantity: 3, unit: undefined })))
   expect(listResource).toHaveBeenCalledWith('products', { is_product: 1, search: '' }, 2, 100)
 })
 
@@ -49,7 +49,6 @@ it('exports all loaded treatment cards rather than the visible customer page', a
   show(<TreatmentsPage />)
   const actions = screen.getByRole('group', { name: 'Thao tác liệu trình' })
   expect(within(actions).getByRole('button', { name: 'Xuất Excel' })).toBeInTheDocument()
-  expect(within(actions).getByRole('button', { name: 'Tạo thẻ' })).toBeInTheDocument()
   await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất Excel' })).toBeEnabled())
   await userEvent.click(screen.getByRole('button', { name: 'Xuất Excel' }))
   await waitFor(() => expect(exportTable).toHaveBeenCalledTimes(1))

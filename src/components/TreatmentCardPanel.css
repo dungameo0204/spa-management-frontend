@@ -311,16 +311,108 @@
 .treatment-execution-actions .btn { min-height: 34px; padding: 6px 16px; font-size: 13px; border-radius: 8px; }
 
 /* Bố cục thực hiện thẻ đơn (như pnp): Đồng bộ chiều cao 34px, padding thông thoáng, các ô đều nhau */
+.treatment-single-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 10px 12px;
+  width: 100%;
+}
 .treatment-single-execution-row {
   display: flex !important;
   align-items: flex-end !important;
-  gap: 10px 12px !important;
-  flex-wrap: wrap !important;
-  width: 100% !important;
+  gap: 8px 10px !important;
+  flex-wrap: nowrap !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
   box-sizing: border-box !important;
   padding: 0 !important;
 }
-.treatment-single-execution-row .treatment-single-staff { flex: 0 1 175px; min-width: 130px; max-width: 200px; }
+.treatment-single-execution-row .treatment-execution-manager-row.is-single-manager {
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 8px 10px !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+}
+.treatment-single-execution-row .treatment-execution-manager-row.is-single-manager.no-branch {
+  display: none !important;
+}
+.treatment-single-execution-row .treatment-execution-manager-row.is-single-manager .compact-field.branch-field {
+  flex: 0 0 155px !important;
+  width: 155px !important;
+  min-width: 140px !important;
+  max-width: 200px !important;
+}
+.treatment-single-execution-row .treatment-execution-manager-row.is-single-manager .compact-field.date-field {
+  flex: 0 0 142px !important;
+  width: 142px !important;
+  min-width: 132px !important;
+  max-width: 165px !important;
+}
+.treatment-single-execution-row .treatment-single-staff {
+  flex: 0 0 185px !important;
+  width: 185px !important;
+  min-width: 145px !important;
+  max-width: 220px !important;
+}
+.treatment-single-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  gap: 8px 12px;
+  min-height: 34px;
+}
+.treatment-single-footer-row .treatment-session-tools {
+  padding: 0;
+  flex-wrap: wrap;
+}
+.treatment-single-footer-row .treatment-single-actions {
+  width: auto !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  margin-left: auto !important;
+}
+@media (max-width: 767px) {
+  .treatment-single-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .treatment-single-execution-row {
+    width: 100% !important;
+    flex: none !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  .treatment-single-execution-row .treatment-execution-manager-row.is-single-manager {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) !important;
+    width: 100% !important;
+    flex: 1 1 100% !important;
+    gap: 8px !important;
+  }
+  .treatment-single-execution-row .treatment-execution-manager-row.is-single-manager .compact-field.branch-field,
+  .treatment-single-execution-row .treatment-execution-manager-row.is-single-manager .compact-field.date-field,
+  .treatment-single-execution-row .treatment-single-staff {
+    min-width: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+  .treatment-single-execution-row .treatment-single-staff {
+    flex: 1 1 100% !important;
+  }
+  .treatment-single-footer-row {
+    width: 100%;
+    flex: none;
+    justify-content: space-between;
+    gap: 8px;
+  }
+}
 .treatment-single-execution-row .session-followup-button {
   flex-shrink: 0;
   height: 34px !important;
@@ -377,7 +469,19 @@
   justify-content: center !important;
   box-sizing: border-box !important;
 }
-.treatment-single-note { margin-top: 6px; }
+.treatment-single-note {
+  margin-top: 8px;
+  width: 100%;
+  max-width: 560px;
+}
+.treatment-single-note textarea {
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  resize: vertical;
+  box-sizing: border-box;
+}
 
 .treatment-child-execution .invoice-child-staff, .treatment-single-staff .invoice-child-staff { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; height: 34px; min-height: 34px; max-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); color: var(--muted); font-size: 12px; text-align: left; box-sizing: border-box; }
 .treatment-child-execution .invoice-child-staff > span:first-of-type, .treatment-single-staff .invoice-child-staff > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

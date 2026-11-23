@@ -27,11 +27,19 @@ export default function Pagination({ page = 1, totalPages = 1, totalItems, pageS
     if (newPage === current) return
     onChange(newPage)
     if (typeof window !== 'undefined') {
-      const container = navRef.current?.closest('.section-card, .list-panel, .surface, .page, main')
-      if (typeof container?.scrollIntoView === 'function') {
-        container.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      const container = navRef.current?.closest('.staff-group, .appointment-queue, .booking-agenda, .staff-earnings-section, .list-panel, .section-card, .surface, .page, main')
+      const prefersReduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const behavior = prefersReduced ? 'instant' : 'smooth'
+      const topOffset = window.innerWidth <= 900 ? 72 : 16
+      if (container && typeof container.getBoundingClientRect === 'function' && typeof window.scrollTo === 'function') {
+        const { top } = container.getBoundingClientRect()
+        if (top < topOffset || top > window.innerHeight * 0.45) {
+          window.scrollTo({ top: Math.max(0, window.scrollY + top - topOffset), behavior })
+        }
+      } else if (typeof container?.scrollIntoView === 'function') {
+        container.scrollIntoView({ behavior, block: 'start' })
       } else if (typeof window.scrollTo === 'function') {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
+        window.scrollTo({ top: 0, behavior })
       }
     }
   }

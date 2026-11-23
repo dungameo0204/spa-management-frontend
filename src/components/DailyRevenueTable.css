@@ -1,5 +1,11 @@
 .daily-revenue { min-width: 0; }
+.daily-revenue .section-heading { flex-wrap: wrap; gap: 10px; }
 .daily-revenue .section-heading p { color: var(--ink); opacity: .75; font-size: 13px; }
+.daily-revenue .section-heading .export-action { white-space: nowrap; }
+@media (max-width: 767px) {
+  .daily-revenue .section-heading { flex-direction: column; align-items: stretch; }
+  .daily-revenue .section-heading .export-action { width: 100%; }
+}
 .daily-revenue-scroll { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
 .daily-revenue-scroll table { display: table; width: 100%; min-width: 1800px; border-collapse: separate; border-spacing: 0; }
 .daily-revenue-scroll thead { display: table-header-group; }

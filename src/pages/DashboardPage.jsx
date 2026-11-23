@@ -25,7 +25,7 @@ export default function DashboardPage() {
   async function openAppointment(id) { setError(''); try { setAppointment(await getResource('appointments', id)) } catch (err) { setError(err.message) } }
   async function refreshQueues() { setError(''); try { await Promise.all([appointments.refetch(), pending.refetch()]) } catch (err) { setError(err.message) } }
   function queue(query, page, setPage, label) {
-    return <div>
+    return <div className="appointment-queue">
       <div className="appointment-queue-heading"><h3>{label}</h3><button type="button" className="icon-btn" aria-label={`Tải lại ${label.toLocaleLowerCase()}`} disabled={query.isFetching} onClick={() => query.refetch()}><RefreshCw size={16} /></button></div>
       {query.isError ? (
         <p className="form-alert">{query.error.message}</p>
@@ -48,7 +48,7 @@ export default function DashboardPage() {
         page={page}
         totalPages={query.data?.totalPages || 1}
         totalItems={query.data?.total}
-        pageSize={10}
+        pageSize={query.data?.pageSize || 20}
         onChange={setPage}
         label="lịch hẹn"
       />
@@ -56,7 +56,6 @@ export default function DashboardPage() {
   }
   const summary = [
     { icon: TrendingUp, label: 'Doanh thu tháng', value: formatCurrency(report.data?.totalRevenue), tone: 'sage' },
-    { icon: Banknote, label: 'Doanh thu thu nợ cũ', value: formatCurrency(report.data?.legacyDebtRevenue), tone: 'sand' },
     { icon: Banknote, label: 'Tổng tiền thực thu', value: formatCurrency(report.data?.receipts?.total), tone: 'sand' },
     { icon: ReceiptText, label: 'Tổng chi', value: formatCurrency(report.data?.expenses?.total), tone: 'rose' },
     { icon: Wallet, label: 'Dòng tiền thuần', value: formatCurrency(report.data?.netCashFlow), tone: 'cream' },

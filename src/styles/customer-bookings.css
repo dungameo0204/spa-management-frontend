@@ -21,15 +21,16 @@
 /* Heading and rows share the same column template at wide sizes. */
 .booking-table-heading{display:none}
 .booking-card-notes{min-width:0;display:grid;gap:4px}
-.booking-note{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;font-size:13px;line-height:1.45}
-.booking-note-label{color:var(--muted);font-weight:600}
+.booking-note{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;font-size:12.5px;line-height:1.45}
+.booking-note-label{color:var(--muted);font-weight:500}
 .booking-notes-empty{color:var(--muted)}
-.booking-customer-link{font-size:15px}
-.booking-card-time{font-size:16px}
-.booking-unscheduled .booking-card-time{font-size:13px}
-.booking-card-service>span{font-size:14px}
-.booking-phone,.booking-card-meta>span{font-size:13px}
-.booking-arrival{font-size:12px}
+.booking-customer-link{font-size:13.5px;font-weight:500}
+.booking-card-time{font-size:13.5px;font-weight:500}
+.booking-unscheduled .booking-card-time{font-size:12px;font-weight:400}
+.booking-card-service>span{font-size:13px;font-weight:400}
+.booking-phone,.booking-card-meta>span{font-size:12px}
+.booking-consultation{font-weight:500!important}
+.booking-arrival{font-size:11.5px;font-weight:600}
 
 @media(min-width:1200px){
   .booking-table-heading,.booking-card{grid-template-columns:124px minmax(100px,1fr) minmax(100px,1fr) minmax(110px,.9fr) minmax(150px,1.6fr) 74px 66px;column-gap:14px}

@@ -55,10 +55,10 @@ function TreatmentServiceLines({ value }) {
   const lines = String(value || '').split(/\r?\n/)
   return <div className="customer-record-treatment-service">{lines.map((line, index) => <div className="customer-record-line" key={index}><b>{index === 0 ? 'Dịch vụ điều trị:' : ''}</b><span>{line}</span></div>)}</div>
 }
-function PaymentHistory({ invoices, debtPayments, showNotes = true }) {
+function PaymentHistory({ invoices, debtPayments, totalDebt, showNotes = true }) {
   const rows = paymentRecordRows(invoices, debtPayments)
   if (!rows.length) return null
-  return <section className="customer-record-payments"><h2>LỊCH SỬ THANH TOÁN</h2><table><thead><tr><th>Ngày</th><th>Nội dung</th><th>Số tiền</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td>{formatSpaDate(row.date)}</td><td>{row.content}{showNotes && row.note && <div className="customer-record-payment-note"><b>Ghi chú:</b> {row.note}</div>}</td><td>{formatCurrency(row.amount)}</td></tr>)}</tbody></table></section>
+  return <section className="customer-record-payments"><h2>LỊCH SỬ THANH TOÁN</h2><p className="customer-record-payment-debt"><b>Công nợ còn lại:</b> <strong>{formatCurrency(totalDebt ?? 0)}</strong></p><table><thead><tr><th>Ngày</th><th>Nội dung</th><th>Số tiền</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td>{formatSpaDate(row.date)}</td><td>{row.content}{showNotes && row.note && <div className="customer-record-payment-note"><b>Ghi chú:</b> {row.note}</div>}</td><td>{formatCurrency(row.amount)}</td></tr>)}</tbody></table></section>
 }
 
 function CustomerNote({ note }) {
@@ -98,23 +98,29 @@ export default function CustomerRecordPrint({ record, onDone, mode = 'print' }) 
   const products = purchases.filter(item => Number(item.is_product))
   const isShare = mode === 'share'
   const id = isShare ? 'customer-record-share' : 'customer-record-print'
+  const paymentRows = paymentRecordRows(invoices, debtPayments)
+  const cleanedCustomerNote = cleanCustomerNote(customer.note)
+  const hasConsultationPage = services.length > 0 || products.length > 0 || paymentRows.length > 0 || Boolean(cleanedCustomerNote)
   return createPortal(<div id={id} className={`customer-record-print${isShare ? ' is-share' : ''}`} aria-label={isShare ? 'Hồ sơ khách hàng để chia sẻ' : 'Hồ sơ khách hàng in'}>
     <style media="print">{'@page { size: A4 portrait; margin: var(--customer-record-page-margin-top, 12mm) var(--customer-record-page-margin-right, 11mm) var(--customer-record-page-margin-bottom, 15mm) var(--customer-record-page-margin-left, 11mm); }'}</style>
     <section className="customer-record-page customer-record-cover">
       <header><img className="customer-record-mark" src="/icons/icon.svg" alt="ROSA" width="60" height="60" /><div><strong>HỒ SƠ KHÁCH HÀNG</strong><small>THEO DÕI VÀ CHĂM SÓC KHÁCH HÀNG</small></div></header>
-      <div className="customer-record-code"><span>Mã hồ sơ: <b>{customer.profile_code || `KH-${customer.id}`}</b></span><span>Ngày lập: <b>{customer.profile_date ? formatSpaDate(customer.profile_date) : formatSpaDate(new Date())}</b></span></div>
+      <div className="customer-record-code"><span>Mã hồ sơ: <b>{customer.profile_code || ''}</b></span><span>Ngày lập: <b>{customer.profile_date ? formatSpaDate(customer.profile_date) : formatSpaDate(new Date())}</b></span></div>
       <h1>THÔNG TIN KHÁCH HÀNG</h1>
       <div className="customer-record-details"><p><b>Họ tên khách hàng:</b><span>{customer.fullname}</span></p><p><b>Giới tính:</b><span>{gender[customer.gender] || ''}</span></p><p><b>Ngày sinh / Tuổi:</b><span>{dateInputDisplay(customer.date_of_birth, true)}</span></p><p><b>Điện thoại:</b><span>{customer.phone_number}</span></p><p className="wide"><b>Địa chỉ:</b><span>{customer.address}</span></p></div>
       <h3>Biết đến spa qua đâu?</h3><div className="customer-record-referrals">{referralSources.map(([key, label]) => <div key={key}><i className={referral.includes(label) ? 'checked' : ''}>✓</i>{label}</div>)}</div>
       <section className="customer-record-history"><h1>KHAI THÁC TIỀN SỬ</h1><ol>{historyFields.map(([key, label]) => <li key={label}><b>{label}?</b><span>{customer[key] || ''}</span></li>)}</ol></section>
-      <section className="customer-record-consultation"><h2>THÔNG TIN TƯ VẤN</h2><div className="customer-record-writing"><WritingLine label="Công nợ còn lại" value={formatCurrency(customer.total_debt ?? 0)} /><WritingLine label="Kết luận tình trạng da" value={customer.skin_assessment} large /><WritingLine label="Dịch vụ điều trị" value={customer.consultation_note} large /></div></section>
     </section>
-    <section className="customer-record-page customer-record-consultation">
+    <section className="customer-record-page customer-record-advisory">
+      <h1>THÔNG TIN TƯ VẤN</h1>
+      <div className="customer-record-writing"><WritingLine label="Công nợ còn lại" value={formatCurrency(customer.total_debt ?? 0)} /><WritingLine label="Kết luận tình trạng da" value={customer.skin_assessment} large /><WritingLine label="Dịch vụ điều trị" value={customer.consultation_note} large /></div>
+    </section>
+    {hasConsultationPage && <section className="customer-record-page customer-record-consultation">
       <PurchaseList title="DỊCH VỤ ĐÃ MUA" items={services} />
       <PurchaseList title="SẢN PHẨM ĐÃ MUA" items={products} />
-      <PaymentHistory invoices={invoices} debtPayments={debtPayments} showNotes={isShare} />
+      <PaymentHistory invoices={invoices} debtPayments={debtPayments} totalDebt={customer.total_debt} showNotes={isShare} />
       <CustomerNote note={customer.note} />
-    </section>
+    </section>}
     <TreatmentSheet customer={customer} cards={cards} isShare={isShare} />
   </div>, document.body)
 }

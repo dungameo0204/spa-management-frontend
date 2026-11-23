@@ -14,7 +14,7 @@ function StaffRows({ kind, range, person }) {
       page={page}
       totalPages={lines.data?.totalPages || 1}
       totalItems={lines.data?.total}
-      pageSize={20}
+      pageSize={lines.data?.pageSize || 20}
       onChange={setPage}
       label="lượt"
     />
@@ -24,14 +24,14 @@ function StaffRows({ kind, range, person }) {
 export default function StaffEarnings({ kind, range }) {
   const [page, setPage] = useState(1), [expanded, setExpanded] = useState({}), [reports, setReports] = useState({})
   const query = useQuery({ queryKey: ['staff-totals', kind, range, page], queryFn: () => getStaffTotals(kind, range, page), placeholderData: (prev, prevQuery) => prevQuery?.queryKey?.[1] === kind ? prev : undefined })
-  return <>{kind === 'commissions' && <ExportCommissionsButton range={range} />}<div className="report-total"><span>{kind === 'commissions' ? 'Tổng công ca' : 'Tổng doanh số tư vấn'} toàn kỳ · {query.data?.total || 0} nhóm nhân viên</span><strong>{formatCurrency(query.data?.totalAmount)}</strong></div>{query.isError && <p className="form-alert">{query.error.message}</p>}{query.isLoading && <p>Đang tải công ca...</p>}{query.data?.staffTotals?.map(person => { const key = `${person.staff_id}-${person.branch_id}`; return <section className="staff-group" key={key}><header><div className="staff-group-identity"><h3>{person.staff_name}</h3><small>{person.branch_name || 'Cơ sở'} · {person.record_count} lượt</small></div><strong className="staff-group-amount">{formatCurrency(person.total_amount)}</strong><div className="inline-action">{kind === 'commissions' && <button className="btn secondary" aria-expanded={Boolean(reports[key])} onClick={() => setReports(old => ({ ...old, [key]: !old[key] }))}>{reports[key] ? 'Thu gọn báo cáo công ca' : 'Xem báo cáo công ca'}</button>}<button className="btn secondary" onClick={() => setExpanded(old => ({ ...old, [key]: !old[key] }))}>{expanded[key] ? 'Thu gọn' : 'Xem ngày làm'}</button></div></header>{reports[key] && kind === 'commissions' && <CommissionReport range={range} person={person} />}{expanded[key] && <StaffRows kind={kind} range={range} person={person} />}</section> })}
+  return <div className="staff-earnings-section">{kind === 'commissions' && <ExportCommissionsButton range={range} />}<div className="report-total"><span>{kind === 'commissions' ? 'Tổng công ca' : 'Tổng doanh số tư vấn'} toàn kỳ · {query.data?.total || 0} nhóm nhân viên</span><strong>{formatCurrency(query.data?.totalAmount)}</strong></div>{query.isError && <p className="form-alert">{query.error.message}</p>}{query.isLoading && <p>Đang tải công ca...</p>}{query.data?.staffTotals?.map(person => { const key = `${person.staff_id}-${person.branch_id}`; return <section className="staff-group" key={key}><header><div className="staff-group-identity"><h3>{person.staff_name}</h3><small>{person.branch_name || 'Cơ sở'} · {person.record_count} lượt</small></div><strong className="staff-group-amount">{formatCurrency(person.total_amount)}</strong><div className="inline-action">{kind === 'commissions' && <button className="btn secondary" aria-expanded={Boolean(reports[key])} onClick={() => setReports(old => ({ ...old, [key]: !old[key] }))}>{reports[key] ? 'Thu gọn báo cáo công ca' : 'Xem báo cáo công ca'}</button>}<button className="btn secondary" onClick={() => setExpanded(old => ({ ...old, [key]: !old[key] }))}>{expanded[key] ? 'Thu gọn' : 'Xem ngày làm'}</button></div></header>{reports[key] && kind === 'commissions' && <CommissionReport range={range} person={person} />}{expanded[key] && <StaffRows kind={kind} range={range} person={person} />}</section> })}
     <Pagination
       page={page}
       totalPages={query.data?.totalPages || 1}
       totalItems={query.data?.total}
-      pageSize={10}
+      pageSize={query.data?.pageSize || 20}
       onChange={setPage}
       label="nhóm nhân viên"
     />
-    {kind === 'consultants' && <p className="helper-text">Doanh số phân bổ tư vấn không phải tiền lương hoặc hoa hồng thực trả.</p>}</>
+    {kind === 'consultants' && <p className="helper-text">Doanh số phân bổ tư vấn không phải tiền lương hoặc hoa hồng thực trả.</p>}</div>
 }

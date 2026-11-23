@@ -21,6 +21,14 @@ describe('Chiết khấu và thanh toán', () => {
     expect(line).toMatchObject({ invoice_item_id: 2, quantity: 1, treatmentConfigured: true, treatmentTotalSessions: 1 })
     expect(lineTotal(line)).toBe(1000000)
   })
+  it('keeps invoice quantity when non-combo service buys multiple units for a 1-session treatment card', () => {
+    const line = invoiceLineFromApi({
+      id: 5, product_id: 9, quantity: 5, snapshot_price: 500000,
+      treatment: { total_sessions: 1, purchased_total_sessions: 1 }
+    })
+    expect(line).toMatchObject({ invoice_item_id: 5, quantity: 5, treatmentConfigured: false })
+    expect(lineTotal(line)).toBe(2500000)
+  })
   it('tính đơn giá theo số buổi hữu hạn, cập nhật giảm giá và tiền khách trả', () => {
     let line = { quantity:1, unit_price:2000000, treatmentConfigured:true, treatmentTotalSessions:1, discount_mode:'percent', discount_percent:10 }
     line = updateInvoiceLine(line, 'treatmentTotalSessions', '10')

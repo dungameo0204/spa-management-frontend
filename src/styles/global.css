@@ -183,7 +183,7 @@ input[type="date"]::-webkit-date-and-time-value {
 .invoice-drawer .invoice-summary .field input{min-height:42px;padding:8px 11px}
 .invoice-drawer .money-payment-field input{font-size:16px}
 @media(max-width:1100px){.invoice-drawer .invoice-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.invoice-drawer .invoice-summary-total{grid-column:1;grid-row:1}.invoice-drawer .invoice-summary-debt{grid-column:2;grid-row:1}.invoice-drawer .invoice-summary-wallet-control{grid-column:1 / -1;grid-row:2}.invoice-drawer .invoice-summary .invoice-wallet-used{grid-column:1;grid-row:3}.invoice-drawer .money-payment-field{grid-column:2;grid-row:3}.invoice-drawer .invoice-payment-method{grid-column:1;grid-row:4}.invoice-drawer .invoice-payment-note{grid-column:2;grid-row:4}}
-@media(max-width:480px){.invoice-drawer .invoice-summary{padding:12px;gap:12px 9px}.invoice-drawer .invoice-summary-total strong{font-size:19px}.invoice-drawer .invoice-summary-debt strong{font-size:16px}.invoice-drawer .invoice-summary .invoice-wallet-used{grid-column:1 / -1;grid-row:3}.invoice-drawer .money-payment-field{grid-column:1 / -1;grid-row:4}.invoice-drawer .invoice-payment-method{grid-column:1 / -1;grid-row:5}.invoice-drawer .invoice-payment-note{grid-column:1 / -1;grid-row:6}}
+@media(max-width:767px){.invoice-drawer .invoice-summary{padding:12px;gap:12px 9px;align-items:end}.invoice-drawer .invoice-summary-total strong{font-size:19px}.invoice-drawer .invoice-summary-debt strong{font-size:16px}.invoice-drawer .invoice-summary .invoice-wallet-used{grid-column:1 / -1;grid-row:3}.invoice-drawer .money-payment-field{grid-column:1;grid-row:4;min-width:0}.invoice-drawer .money-payment-field input{font-size:15px;padding:8px 9px}.invoice-drawer .invoice-payment-method{grid-column:2;grid-row:4;min-width:0}.invoice-drawer .invoice-payment-method .mobile-select-trigger{min-height:42px;padding:8px 9px;font-size:13.5px}.invoice-drawer .invoice-payment-note{grid-column:1 / -1;grid-row:5}}
 
 /* Invoice items: styling handled by invoice-entry.css */
 .invoice-drawer .drawer-body{padding:14px 20px}
@@ -601,4 +601,31 @@ html { scrollbar-gutter: stable; }
 .report-overview-section.is-fetching { opacity: 0.65; }
 @media (prefers-reduced-motion: reduce) {
   .list-panel.is-fetching::after, .skeleton-row { animation: none; }
+}
+
+/* Login input mobile touch/keyboard reliability & clean focus */
+.login-input { cursor: text; touch-action: manipulation; }
+.login-input input {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  font-size: 16px;
+  min-height: 44px;
+  width: 100%;
+  touch-action: manipulation;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.login-input:focus-within {
+  border-color: var(--sage);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 15%, transparent);
+}
+.login-input button {
+  min-width: 36px;
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
 }

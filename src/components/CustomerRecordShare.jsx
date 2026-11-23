@@ -16,7 +16,7 @@ function prepareCapture(document) {
 
 const safeFilename = value => String(value || 'khach-hang').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'khach-hang'
 const formatFileSize = size => size < 1024 * 1024 ? `${Math.ceil(size / 1024)} KB` : `${(size / (1024 * 1024)).toFixed(1)} MB`
-const validShareFiles = files => files.length >= 3 && files.every(file => file instanceof File && file.type === 'image/jpeg' && file.size > 0)
+const validShareFiles = files => files.length >= 2 && files.every(file => file instanceof File && file.type === 'image/jpeg' && file.size > 0)
 
 export function paginateConsultationPages(root) {
   const firstPage = root.querySelector('.customer-record-page.customer-record-consultation')

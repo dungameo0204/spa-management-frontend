@@ -120,9 +120,19 @@ function BreakdownDonutCard({ title, subtitle, total, totalLabel, items, loading
     </article>
   )
 }
-const tabs = { invoices: 'Hóa đơn', debt_payments: 'Thu nợ', wallet_logs: 'Nạp ví', expenses: 'Phiếu chi', inventory_imports: 'Nhập kho', commissions: 'Công ca', consultants: 'Tư vấn' }
+const tabs = { invoices: 'Hóa đơn', debt_payments: 'Thu nợ', expenses: 'Phiếu chi', inventory_imports: 'Nhập kho', commissions: 'Công ca', consultants: 'Tư vấn' }
 const detailKeys = ['branch_name', 'customer_name', 'staff_name', 'product_name', 'total_amount', 'amount', 'paid_amount', 'revenue_amount', 'commission_amount_snapshot', 'invoice_date', 'payment_date', 'execution_date', 'expense_date', 'import_date', 'note', 'service_revenue', 'product_revenue']
-const showDocumentField = (detail, kind, key, value) => value != null && typeof value !== 'object' && !['deleted_at', 'payment_api_key', 'payment_client_id'].includes(key) && !(kind === 'debt_payments' && key === 'invoice_total_amount') && (key !== 'updated_at' || Boolean(String(detail.updated_by ?? '').trim()))
+const detailFieldOrder = ['id', 'branch_name', 'customer_name', 'profile_code', 'phone_number']
+const showDocumentField = (detail, kind, key, value) => value != null && typeof value !== 'object' && !['deleted_at', 'payment_api_key', 'payment_client_id', 'customer_id', 'branch_id'].includes(key) && !(kind === 'debt_payments' && key === 'invoice_total_amount') && (key !== 'updated_at' || Boolean(String(detail.updated_by ?? '').trim()))
+const orderedDetailEntries = (detail, kind) => Object.entries(detail)
+  .filter(([key, value]) => showDocumentField(detail, kind, key, value))
+  .sort(([a], [b]) => {
+    const ia = detailFieldOrder.indexOf(a), ib = detailFieldOrder.indexOf(b)
+    if (ia === -1 && ib === -1) return 0
+    if (ia === -1) return 1
+    if (ib === -1) return -1
+    return ia - ib
+  })
 export default function ReportsPage() {
   const { branchId } = useBranch()
   const queryClient = useQueryClient()
@@ -133,13 +143,30 @@ export default function ReportsPage() {
   const products = useQuery({ queryKey: ['reports', 'products', range, productSearch.trim(), productPage], queryFn: () => getProductRevenue({ ...range, search: productSearch.trim() }, productPage), enabled: valid, placeholderData: keepPreviousData })
   const top = useQuery({ queryKey: ['reports', 'products-top', range], queryFn: () => getProductRevenue(range, 1, 10), enabled: valid, placeholderData: keepPreviousData })
   const productInvoices = useQuery({ queryKey: ['reports', 'product-invoices', product?.product_id, range, invoicePage], queryFn: () => getProductInvoices(product.product_id, range, invoicePage), enabled: valid && Boolean(product), placeholderData: keepPreviousData })
-  async function openDetail(row, kind = type) { setDetailError(''); const mapping = { invoices: ['invoices', row.invoice_id || row.id], debt_payments: ['debts', row.id], wallet_logs: ['wallet', row.id], expenses: ['expenses', row.id], inventory_imports: ['imports', row.id] }; const [resource, id] = mapping[kind] || []; if (!resource || !id) return setDetailError('Không có mã chứng từ để mở chi tiết.'); try { const full = await getResource(resource, id); setDetailKind(kind); setDetail(full) } catch (err) { setDetailError(err.message) } }
+  async function openDetail(row, kind = type) {
+    setDetailError('')
+    const mapping = { invoices: ['invoices', row.invoice_id || row.id], debt_payments: ['debts', row.id], wallet_logs: ['wallet', row.id], expenses: ['expenses', row.id], inventory_imports: ['imports', row.id] }
+    const [resource, id] = mapping[kind] || []
+    if (!resource || !id) return setDetailError('Không có mã chứng từ để mở chi tiết.')
+    try {
+      const full = await getResource(resource, id)
+      let enriched = full
+      if (full?.customer_id && !Object.hasOwn(full, 'profile_code')) {
+        const customer = await getResource('customers', full.customer_id).catch(() => null)
+        if (customer) enriched = { ...full, profile_code: customer.profile_code || '—' }
+      }
+      setDetailKind(kind)
+      setDetail(enriched)
+    } catch (err) {
+      setDetailError(err.message)
+    }
+  }
   async function download() { setExporting(true); setDetailError(''); try { const { exportReport } = await import('../utils/exportReport'); await exportReport(range) } catch (err) { setDetailError(`Không thể xuất Excel: ${err.message}`) } finally { setExporting(false) } }
   async function refresh() { setDetailError(''); await queryClient.invalidateQueries({ queryKey: ['reports'], refetchType: 'active' }); await queryClient.invalidateQueries({ queryKey: ['staff-totals'], refetchType: 'active' }); await queryClient.invalidateQueries({ queryKey: ['staff-earnings'], refetchType: 'active' }) }
   const receipts = summary.data?.receipts?.byPaymentMethod
   const kpis = [
     { key: 'revenue', tone: 'is-revenue', icon: TrendingUp, label: 'Tổng doanh thu', value: summary.data?.totalRevenue, note: 'Dịch vụ + sản phẩm' },
-    { key: 'receipts', tone: 'is-receipt', icon: Wallet, label: 'Tiền thực thu', value: summary.data?.receipts?.total, note: 'Không cộng lại tiền ví đã sử dụng' },
+    { key: 'receipts', tone: 'is-receipt', icon: Wallet, label: 'Tiền thực thu', value: summary.data?.receipts?.total, note: '' },
     { key: 'expenses', tone: 'is-expense', icon: ArrowDownRight, label: 'Tổng chi', value: summary.data?.expenses?.total, note: 'Gồm chi phí và nhập kho' },
     { key: 'net', tone: 'is-net', icon: Scale, label: 'Dòng tiền thuần', value: summary.data?.netCashFlow, note: 'Thực thu trừ tổng chi · Không phải lợi nhuận' },
   ]
@@ -150,7 +177,7 @@ export default function ReportsPage() {
   const receiptBreakdown = [
     { label: 'Thực thu tiền mặt', shortLabel: 'Tiền mặt', value: receipts?.CASH, note: 'Thanh toán tiền mặt', color: '#15803d' },
     { label: 'Thực thu chuyển khoản', shortLabel: 'Chuyển khoản', value: receipts?.TRANSFER, note: 'Chuyển khoản ngân hàng', color: '#2563eb' },
-    { label: 'Thực thu thẻ', shortLabel: 'Thẻ POS', value: receipts?.CARD, note: 'Quẹt thẻ POS', color: '#7c3aed' },
+    { label: 'Thực thu thẻ', shortLabel: 'Quẹt Thẻ', value: receipts?.CARD, note: 'Quẹt thẻ', color: '#7c3aed' },
     ...(Number(receipts?.OTHER) > 0 ? [{ label: 'Thực thu khác / chưa xác định', shortLabel: 'Khác', value: receipts.OTHER, note: 'Dữ liệu cũ hoặc chưa chuẩn hóa', color: '#64748b' }] : []),
   ]
   const keys = Object.keys(details.data?.data?.[0] || {}).filter(key => detailKeys.includes(key)).slice(0, 7)
@@ -188,5 +215,5 @@ export default function ReportsPage() {
         />
       </div>
     </section>
-    <DailyRevenueTable range={range} data={summary.data?.daily} loading={summary.isLoading} error={summary.error} valid={valid} /><section className="section-card"><div className="section-heading"><div><span className="eyebrow">CƠ CẤU DOANH THU</span><h2>Doanh thu từng sản phẩm và dịch vụ</h2></div></div>{top.isError && <p className="form-alert">{top.error.message}</p>}<RevenueCharts data={top.data?.data || []} /><DataList data={products.data} columns={[{ key: 'product_name', label: 'Sản phẩm / dịch vụ' }, { key: 'is_product', label: 'Phân loại', render: item => Number(item.is_product) ? 'Sản phẩm' : 'Dịch vụ' }, { key: 'quantity', label: 'Số lượng' }, { key: 'revenue', label: 'Doanh thu', render: item => formatCurrency(item.revenue) }]} search={productSearch} onSearch={value => { setProductSearch(value); setProductPage(1) }} page={productPage} onPage={setProductPage} loading={products.isLoading} fetching={products.isFetching} error={products.error} onRetry={() => products.refetch()} onRow={row => { setProduct(row); setInvoicePage(1) }} toolbarActions={<RefreshButton label="Tải lại báo cáo" disabled={refreshing} onClick={refresh} />} /></section><section className="section-card"><div className="section-heading"><div><span className="eyebrow">CHI TIẾT THEO CHỨNG TỪ</span><h2>Giao dịch trong kỳ</h2></div><div className="report-tabs" role="tablist">{Object.entries(tabs).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={type === key} className={type === key ? 'active' : ''} onClick={() => { setType(key); setPage(1) }}>{label}</button>)}</div></div>{staffType ? <StaffEarnings key={`${type}-${startDate}-${endDate}-${branchId}`} kind={type} range={range} /> : <DataList data={details.data} columns={keys.map(key => ({ key, label: labelFor(key), render: row => isMoneyField(key) ? formatCurrency(row[key]) : key.endsWith('_date') ? formatSpaDate(row[key]) : row[key] ?? '—' }))} search={detailSearch} onSearch={value => { setDetailSearch(value); setPage(1) }} page={page} onPage={setPage} loading={details.isLoading} fetching={details.isFetching} error={details.error} onRetry={() => details.refetch()} onRow={row => openDetail(row)} toolbarActions={<RefreshButton label="Tải lại chi tiết" disabled={refreshing} onClick={refresh} />} />}</section>{product && <FormDrawer title={product.product_name} onClose={() => setProduct(null)}><DataList data={productInvoices.data} columns={[{ key: 'invoice_date', label: 'Ngày bán', render: row => formatSpaDate(row.invoice_date) }, { key: 'customer_name', label: 'Khách hàng' }, { key: 'quantity', label: 'Số lượng' }, { key: 'revenue', label: 'Doanh thu', render: row => formatCurrency(row.revenue) }]} search="" onSearch={() => {}} page={invoicePage} onPage={setInvoicePage} loading={productInvoices.isLoading} error={productInvoices.error} onRetry={() => productInvoices.refetch()} /></FormDrawer>}{detail && <FormDrawer title="Chi tiết chứng từ" onClose={() => setDetail(null)}>{detailError && <p className="form-alert">{detailError}</p>}<ReportDocumentItems detail={detail} kind={detailKind} />{Object.entries(detail).filter(([key, value]) => showDocumentField(detail, detailKind, key, value)).map(([key, value]) => <div className="detail-list" key={key}><span>{labelFor(key)}</span><b>{isMoneyField(key) ? formatCurrency(value) : key.endsWith('_date') ? formatSpaDate(value) : String(value)}</b></div>)}</FormDrawer>}</div>
+    <DailyRevenueTable range={range} data={summary.data?.daily} loading={summary.isLoading} error={summary.error} valid={valid} /><section className="section-card"><div className="section-heading"><div><span className="eyebrow">CƠ CẤU DOANH THU</span><h2>Doanh thu từng sản phẩm và dịch vụ</h2></div></div>{top.isError && <p className="form-alert">{top.error.message}</p>}<RevenueCharts data={top.data?.data || []} /><DataList data={products.data} columns={[{ key: 'product_name', label: 'Sản phẩm / dịch vụ' }, { key: 'is_product', label: 'Phân loại', render: item => Number(item.is_product) ? 'Sản phẩm' : 'Dịch vụ' }, { key: 'quantity', label: 'Số lượng' }, { key: 'revenue', label: 'Doanh thu', render: item => formatCurrency(item.revenue) }]} search={productSearch} onSearch={value => { setProductSearch(value); setProductPage(1) }} page={productPage} onPage={setProductPage} loading={products.isLoading} fetching={products.isFetching} error={products.error} onRetry={() => products.refetch()} onRow={row => { setProduct(row); setInvoicePage(1) }} toolbarActions={<RefreshButton label="Tải lại báo cáo" disabled={refreshing} onClick={refresh} />} /></section><section className="section-card"><div className="section-heading"><div><span className="eyebrow">CHI TIẾT THEO CHỨNG TỪ</span><h2>Giao dịch trong kỳ</h2></div><div className="report-tabs" role="tablist">{Object.entries(tabs).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={type === key} className={type === key ? 'active' : ''} onClick={() => { setType(key); setPage(1) }}>{label}</button>)}</div></div>{staffType ? <StaffEarnings key={`${type}-${startDate}-${endDate}-${branchId}`} kind={type} range={range} /> : <DataList data={details.data} columns={keys.map(key => ({ key, label: labelFor(key), render: row => isMoneyField(key) ? formatCurrency(row[key]) : key.endsWith('_date') ? formatSpaDate(row[key]) : row[key] ?? '—' }))} search={detailSearch} onSearch={value => { setDetailSearch(value); setPage(1) }} page={page} onPage={setPage} loading={details.isLoading} fetching={details.isFetching} error={details.error} onRetry={() => details.refetch()} onRow={row => openDetail(row)} toolbarActions={<RefreshButton label="Tải lại chi tiết" disabled={refreshing} onClick={refresh} />} />}</section>{product && <FormDrawer title={product.product_name} onClose={() => setProduct(null)}><DataList data={productInvoices.data} columns={[{ key: 'invoice_date', label: 'Ngày bán', render: row => formatSpaDate(row.invoice_date) }, { key: 'customer_name', label: 'Khách hàng' }, { key: 'quantity', label: 'Số lượng' }, { key: 'revenue', label: 'Doanh thu', render: row => formatCurrency(row.revenue) }]} search="" onSearch={() => {}} page={invoicePage} onPage={setInvoicePage} loading={productInvoices.isLoading} error={productInvoices.error} onRetry={() => productInvoices.refetch()} /></FormDrawer>}{detail && <FormDrawer title="Chi tiết chứng từ" onClose={() => setDetail(null)}>{detailError && <p className="form-alert">{detailError}</p>}<ReportDocumentItems detail={detail} kind={detailKind} /><div className="detail-list">{orderedDetailEntries(detail, detailKind).map(([key, value]) => <div key={key}><span>{labelFor(key)}</span><strong>{isMoneyField(key) ? formatCurrency(value) : key.endsWith('_date') || key.endsWith('_at') ? formatSpaDate(value) : key === 'payment_method' ? ({ CASH: 'Tiền mặt', TRANSFER: 'Chuyển khoản', CARD: 'Thẻ' }[String(value).toUpperCase()] || String(value)) : String(value)}</strong></div>)}</div></FormDrawer>}</div>
 }

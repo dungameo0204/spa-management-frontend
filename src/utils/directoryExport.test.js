@@ -32,10 +32,19 @@ it('loads every consultant-report page with the selected date range and branch',
   expect(getReportDetails.mock.calls).toEqual([1, 2].map(page => ['consultants', filters, page, 100]))
 })
 
-it('flattens stock by branch and keeps zero stock without exposing other branches', () => {
-  const products = [{ name: 'Kem', unit: 'Hộp', inventory: [{ branch_id: 1, branch_name: 'A', quantity: '5' }, { branch_id: 2, branch_name: 'B', quantity: 0 }] }, { name: 'Sữa', unit: 'Chai' }]
-  expect(inventoryExportRows(products, '2')).toEqual([{ name: 'Kem', unit: 'Hộp', branch_name: 'B', quantity: 0 }, { name: 'Sữa', unit: 'Chai', branch_name: 'Cơ sở của bạn', quantity: 0 }])
-  expect(inventoryExportRows(products, null)).toHaveLength(3)
+it('flattens stock by branch with real branch names and zero stock for missing branches', () => {
+  const products = [{ id: 1, name: 'Kem', unit: 'Hộp', inventory: [{ branch_id: 1, branch_name: 'A', quantity: '5' }, { branch_id: 2, branch_name: 'B', quantity: 0 }] }, { id: 2, name: 'Sữa', unit: 'Chai' }]
+  const branches = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }]
+  expect(inventoryExportRows(products, '2', branches)).toEqual([
+    { product_id: 1, branch_id: 2, name: 'Kem', unit: 'Hộp', branch_name: 'B', quantity: 0 },
+    { product_id: 2, branch_id: 2, name: 'Sữa', unit: 'Chai', branch_name: 'B', quantity: 0 },
+  ])
+  expect(inventoryExportRows(products, null, branches)).toEqual([
+    { product_id: 1, branch_id: 1, name: 'Kem', unit: 'Hộp', branch_name: 'A', quantity: '5' },
+    { product_id: 1, branch_id: 2, name: 'Kem', unit: 'Hộp', branch_name: 'B', quantity: 0 },
+    { product_id: 2, branch_id: 1, name: 'Sữa', unit: 'Chai', branch_name: 'A', quantity: 0 },
+    { product_id: 2, branch_id: 2, name: 'Sữa', unit: 'Chai', branch_name: 'B', quantity: 0 },
+  ])
 })
 
 it('writes real customer Excel cells with phone text, numeric money, date and safe text', async () => {

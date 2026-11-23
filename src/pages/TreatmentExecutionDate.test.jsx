@@ -46,15 +46,24 @@ it('dashboard: mỗi buổi một dòng, sửa nhân viên và hoàn tác đúng
     { id: 31, branch_id: 2, execution_date: today(), created_at: today(), staffs: [{ staff_id: 2, staff_name: 'Nhân viên Hai' }] },
   ]
   getResource.mockResolvedValue({ ...card, histories })
-  listResource.mockImplementation(async resource => ({ data: resource === 'treatments' ? [{ ...card, histories }] : [], totalPages: 1 }))
+  listResource.mockImplementation(async resource => ({
+    data: resource === 'treatments'
+      ? [{ ...card, histories }]
+      : resource === 'staffs'
+        ? [{ id: 1, fullname: 'Nhân viên Một', branch_id: 2 }, { id: 2, fullname: 'Nhân viên Hai', branch_id: 2 }]
+        : resource === 'roles'
+          ? [{ id: 1, name: 'KTV' }]
+          : [],
+    totalPages: 1,
+  }))
   const actor = userEvent.setup()
   show(<TodayTreatments />)
   await screen.findByRole('checkbox', { name: /Buổi #31/ })
   const first = document.querySelector('tr[data-history-id="30"]'), second = document.querySelector('tr[data-history-id="31"]')
-  expect(within(first).getByText('Nhân viên Một')).toBeInTheDocument()
-  expect(within(first).queryByText('Nhân viên Hai')).not.toBeInTheDocument()
-  await actor.click(within(second).getByRole('button', { name: /Sửa nhân viên/ }))
-  await actor.click(screen.getByRole('button', { name: 'Xác nhận', exact: true }))
+  expect(within(first).getByText(/Nhân viên Một/)).toBeInTheDocument()
+  expect(within(first).queryByText(/Nhân viên Hai/)).not.toBeInTheDocument()
+  await actor.click(within(second).getByRole('button', { name: /Nhân viên làm Chăm sóc da/ }))
+  await actor.click(screen.getByRole('button', { name: 'Xong', exact: true }))
   await waitFor(() => expect(assignTreatmentStaffs).toHaveBeenCalledWith(31, [{ staff_id: 2 }]))
   await actor.click(within(second).getByRole('checkbox'))
   await actor.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xác nhận', exact: true }))
@@ -123,7 +132,7 @@ async function openExecution(entry, actor, _manager) {
   }
 }
 
-for (const entry of ['inline', 'detail', 'dashboard']) {
+for (const entry of ['inline', 'detail']) {
   it(`${entry}: MANAGER chọn ngày và gửi execution_date dạng YYYY-MM-DD`, async () => {
     const actor = userEvent.setup()
     await openExecution(entry, actor, true)
@@ -148,14 +157,27 @@ for (const entry of ['inline', 'detail', 'dashboard']) {
   })
 }
 
+it('dashboard: MANAGER tick checkbox ghi nhận ngay với execution_date hôm nay', async () => {
+  const actor = userEvent.setup()
+  await openExecution('dashboard', actor, true)
+  await waitFor(() => expect(executeTreatment).toHaveBeenCalledWith({ treatment_id: 10, branch_id: 2, execution_date: today(), staffs: [] }))
+})
+
+it('dashboard: STAFF tick checkbox ghi nhận ngay không gửi execution_date', async () => {
+  auth.role = 'STAFF'
+  const actor = userEvent.setup()
+  await openExecution('dashboard', actor, false)
+  await waitFor(() => expect(executeTreatment).toHaveBeenCalledWith({ treatment_id: 10, staffs: [] }))
+})
+
 it('sửa nhân viên của buổi đã có không hiển thị hoặc gửi ngày thực hiện mới', async () => {
   getResource.mockImplementation(async resource => resource === 'treatments' ? { ...card, histories: [{ id: 30, branch_id: 2, execution_date: today(), staffs: [] }] } : {})
   listResource.mockImplementation(async resource => ({ data: resource === 'treatments' ? [{ ...card, histories: [{ id: 30, branch_id: 2, execution_date: today(), staffs: [] }] }] : [], totalPages: 1 }))
   const actor = userEvent.setup()
   show(<TodayTreatments />)
-  await actor.click(await screen.findByRole('button', { name: 'Sửa nhân viên Lan - Chăm sóc da' }))
+  await actor.click(await screen.findByRole('button', { name: 'Nhân viên làm Chăm sóc da' }))
   expect(screen.queryByLabelText('Ngày thực hiện')).not.toBeInTheDocument()
-  await actor.click(screen.getByRole('button', { name: 'Xác nhận', exact: true }))
+  await actor.click(screen.getByRole('button', { name: 'Xong', exact: true }))
   await waitFor(() => expect(assignTreatmentStaffs).toHaveBeenCalledWith(30, []))
   expect(executeTreatment).not.toHaveBeenCalled()
 })

@@ -25,9 +25,10 @@ export function canEditSameDay(record, now = new Date()) {
   const day = dateOnly(date)
   return Boolean(day && day === dateOnly(now))
 }
-export function canUndoTreatmentExecution(user, history) {
+export function canUndoTreatmentExecution(user, history, now = new Date()) {
   if (!history) return false
   if (user?.system_role === 'MANAGER') return true
-  return user?.system_role === 'STAFF' && user.branch_id != null && history.branch_id != null &&
-    Number(user.branch_id) === Number(history.branch_id)
+  if (user?.system_role !== 'STAFF' || user.branch_id == null || history.branch_id == null || Number(user.branch_id) !== Number(history.branch_id)) return false
+  const executionDay = dateOnly(history.execution_date)
+  return Boolean(executionDay && executionDay === dateOnly(now))
 }

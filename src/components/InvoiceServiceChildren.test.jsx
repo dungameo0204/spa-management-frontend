@@ -34,7 +34,7 @@ it('selects child staff in grouped checkboxes and publishes only on confirmation
   expect(onChange).not.toHaveBeenCalled()
   await actor.click(screen.getByRole('button', { name: 'Xong' }))
   expect(listResource).toHaveBeenCalledWith('staffs', {}, 1, 100, expect.any(AbortSignal))
-  expect(onChange).toHaveBeenLastCalledWith([{ product_id: 12, total_sessions: 5, performStaffs: [{ staff_id: 2 }], performNow: true, staffBranchId: 1 }])
+  expect(onChange).toHaveBeenLastCalledWith([{ product_id: 12, total_sessions: 5, performStaffs: [{ staff_id: 2, staff_name: 'Lan' }], performNow: true, staffBranchId: 1 }])
 })
 
 it('locks other child staff pickers after one child receives staff without blocking their completed state', () => {

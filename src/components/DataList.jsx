@@ -1,10 +1,14 @@
+import { useEffect } from 'react'
 import { Search, Inbox } from 'lucide-react'
 import Pagination from './Pagination'
 
 export default function DataList({ data, columns, search, onSearch, page, onPage, pageSize = 20, loading, fetching = false, error, onRetry, onRow, toolbarActions, className = '' }) {
-  if (error) return <div className="empty-state"><Inbox size={38} /><h3>Không tải được dữ liệu</h3><p>{error.message}</p><button className="btn secondary" onClick={onRetry}>Thử lại</button></div>
   const items = data?.data || []
   const totalPages = Math.max(1, data?.totalPages || Math.ceil((data?.total || 0) / pageSize))
+  useEffect(() => {
+    if (!loading && !fetching && data && page > totalPages) onPage?.(totalPages)
+  }, [loading, fetching, data, page, totalPages, onPage])
+  if (error) return <div className="empty-state"><Inbox size={38} /><h3>Không tải được dữ liệu</h3><p>{error.message}</p><button className="btn secondary" onClick={onRetry}>Thử lại</button></div>
 
   return (
     <div className={`list-panel ${fetching && !loading ? 'is-fetching' : ''} ${className}`.trim()}>
