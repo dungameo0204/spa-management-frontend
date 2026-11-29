@@ -7,5 +7,5 @@ import ErrorAlertFocus from './components/ErrorAlertFocus'
 import { ThemeProvider } from './components/ThemeProvider'
 import './styles/tokens.css'
 import './styles/global.css'
-const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true, refetchOnMount: 'always' } } })
+const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } } })
 createRoot(document.getElementById('root')).render(<React.StrictMode><QueryClientProvider client={client}><ThemeProvider><AuthProvider><ErrorAlertFocus /><App /></AuthProvider></ThemeProvider></QueryClientProvider></React.StrictMode>)

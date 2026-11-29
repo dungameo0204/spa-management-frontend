@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import { canUndoTreatmentExecution } from '../auth/permissions'
@@ -30,7 +30,7 @@ export default function TreatmentsPage() {
     const filters = { customerSearch: search, ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }
     const result = await listTreatmentCustomers(filters, page, 20)
     return linkedCustomerId ? { ...result, data: result.data.filter(customer => String(customer.customer_id) === linkedCustomerId) } : result
-  }, enabled: !startDate || !endDate || startDate <= endDate })
+  }, enabled: !startDate || !endDate || startDate <= endDate, placeholderData: keepPreviousData })
 
   const branches = useQuery({ queryKey: ['branches', 'treatment-picker'], queryFn: () => listResource('branches', {}, 1, 100), enabled: manager })
   const mutation = useMutation({ mutationFn: async ({ action, body, id }) => {
