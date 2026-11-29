@@ -231,7 +231,21 @@ function ShareDialog({ files, title, onClose }) {
   </section></div>, document.body)
 }
 
-export default function CustomerRecordShare({ record, onDone, onMessage }) {
+function LoadingShareDialog({ onClose }) {
+  const ref = useRef(null)
+  useDialogFocus(ref, onClose)
+  return createPortal(<div className="customer-record-share-layer"><section ref={ref} className="customer-record-share-dialog" role="status" aria-busy="true" aria-label="Đang chuẩn bị hồ sơ khách hàng">
+    <header><h2>Chia sẻ hồ sơ khách hàng</h2><button type="button" className="btn secondary" onClick={onClose}>Đóng</button></header>
+    <p className="customer-record-share-summary">Đang chuẩn bị ảnh hồ sơ khách hàng…</p>
+    <div className="customer-record-share-previews" aria-hidden="true">
+      <div className="customer-record-share-skeleton" />
+      <div className="customer-record-share-skeleton" />
+      <div className="customer-record-share-skeleton" />
+    </div>
+  </section></div>, document.body)
+}
+
+export default function CustomerRecordShare({ record, loading = false, onDone, onMessage }) {
   const [prepared, setPrepared] = useState(null)
   const callbacks = useRef({ onDone, onMessage })
   useEffect(() => { callbacks.current = { onDone, onMessage } }, [onDone, onMessage])
@@ -275,7 +289,10 @@ export default function CustomerRecordShare({ record, onDone, onMessage }) {
     return () => { cancelled = true }
   }, [record])
 
-  if (!record) return null
-  if (prepared?.record === record) return <ShareDialog files={prepared.files} title={`Hồ sơ khách hàng ${record.customer.fullname || ''}`.trim()} onClose={() => callbacks.current.onDone()} />
-  return <CustomerRecordPrint record={record} mode="share" />
+  if (!record && !loading) return null
+  if (record && prepared?.record === record) return <ShareDialog files={prepared.files} title={`Hồ sơ khách hàng ${record.customer.fullname || ''}`.trim()} onClose={() => callbacks.current.onDone()} />
+  return <>
+    <LoadingShareDialog onClose={() => callbacks.current.onDone()} />
+    {record && <CustomerRecordPrint record={record} mode="share" />}
+  </>
 }

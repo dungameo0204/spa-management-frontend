@@ -5,9 +5,11 @@ import { useAuth } from '../auth/AuthProvider'
 import { useBranch } from '../components/AppShell'
 import { canAccess } from '../auth/permissions'
 import { listCustomerBookings, getCustomerBooking, createCustomerBooking, updateCustomerBooking, deleteCustomerBooking } from '../api/customerBookings'
+import { getCustomerOverview, getResource, listResource } from '../api/resources'
 import CustomerBookingFilters, { shiftBookingDay } from '../components/CustomerBookingFilters'
 import CustomerBookingCard from '../components/CustomerBookingCard'
 import CustomerBookingForm from '../components/CustomerBookingForm'
+import CustomerRecordShare from '../components/CustomerRecordShare'
 import FormDrawer from '../components/FormDrawer'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Pagination from '../components/Pagination'
@@ -24,7 +26,8 @@ export default function CustomerBookingsPage() {
   const manager = user.system_role === 'MANAGER'
   const [filters, setFilters] = useState(defaultBookingFilters), [debouncedSearch, setDebouncedSearch] = useState(filters.search), [productLabel, setProductLabel] = useState('')
   const [paging, setPaging] = useState({ key: '', page: 1 })
-  const [drawer, setDrawer] = useState(null), [removing, setRemoving] = useState(null), [message, setMessage] = useState('')
+  const [drawer, setDrawer] = useState(null), [removing, setRemoving] = useState(null), [message, setMessage] = useState(''), [messageType, setMessageType] = useState('success')
+  const [shareRecord, setShareRecord] = useState(null), [sharing, setSharing] = useState(false)
   useEffect(() => { const timeout = setTimeout(() => setDebouncedSearch(filters.search), 300); return () => clearTimeout(timeout) }, [filters.search])
   const queryFilters = { ...filters, search: debouncedSearch }
   const filterError = validateBookingFilters(filters)
@@ -37,10 +40,49 @@ export default function CustomerBookingsPage() {
     mutationFn: ({ action, id, body }) => action === 'delete' ? deleteCustomerBooking(id) : id ? updateCustomerBooking(id, body) : createCustomerBooking(body),
     onSuccess: async () => {
       setDrawer(null); setRemoving(null); setMessage('Đã lưu thay đổi lịch đặt.')
-      await Promise.all([client.invalidateQueries({ queryKey: ['customer-bookings'] }), client.invalidateQueries({ queryKey: ['customer-booking'] })])
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['customer-bookings'] }),
+        client.invalidateQueries({ queryKey: ['customer-booking'] }),
+        client.invalidateQueries({ queryKey: ['customers'] }),
+      ])
     },
   })
-  function open(mode, id) { mutation.reset(); setMessage(''); setDrawer({ mode, id }) }
+  function open(mode, id) { mutation.reset(); setMessage(''); setMessageType('success'); setDrawer({ mode, id }) }
+  async function openBookingRecord(booking) {
+    if (sharing) return
+    setSharing(true); setMessage(''); setMessageType('success')
+    try {
+      const bookingDetail = await getCustomerBooking(booking.id)
+      const linkedCustomerId = bookingDetail.customer_id || bookingDetail.customer_profile?.id
+      if (linkedCustomerId) {
+        const loadAll = async (resource, params) => {
+          const first = await listResource(resource, params, 1, 100)
+          const pages = await Promise.all(Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, index) => listResource(resource, params, index + 2, 100)))
+          return [first, ...pages].flatMap(item => item.data || [])
+        }
+        const [overview, cards, invoices, debtPayments] = await Promise.all([
+          getCustomerOverview(linkedCustomerId),
+          loadAll('treatments', { customerId: linkedCustomerId }),
+          loadAll('invoices', { customerId: linkedCustomerId }),
+          loadAll('debts', { customerId: linkedCustomerId }),
+        ])
+        const treatmentDetails = await Promise.all(cards.map(card => getResource('treatments', card.id)))
+        setShareRecord({ customer: overview.customer, timeline: overview.timeline || [], treatments: treatmentDetails, invoices, debtPayments, booking: bookingDetail })
+      } else {
+        const profile = bookingDetail.customer_profile || {}
+        const fallbackCustomer = {
+          ...profile,
+          fullname: profile.fullname || bookingDetail.customer_name || bookingDetail.registered_customer_name || '',
+          phone_number: profile.phone_number || bookingDetail.customer_phone || bookingDetail.registered_customer_phone || '',
+          total_debt: 0,
+        }
+        setShareRecord({ customer: fallbackCustomer, timeline: [], treatments: [], invoices: [], debtPayments: [], booking: bookingDetail })
+      }
+    } catch (error) {
+      setMessageType('error'); setMessage(`Không thể tải hồ sơ khách hàng: ${error.message}`)
+      setSharing(false)
+    }
+  }
   function close() { if (!mutation.isPending) { setDrawer(null); mutation.reset() } }
   function changeFilters(next) { setFilters(next); setPaging({ key: '', page: 1 }) }
   function changeDay(offset) {
@@ -72,11 +114,11 @@ export default function CustomerBookingsPage() {
       </div>
     </div>
     <CustomerBookingFilters value={filters} onChange={changeFilters} productLabel={productLabel} onProductLabel={setProductLabel} />
-    {message && <p role="status" className="success-alert">{message}</p>}
+    {message && <p role={messageType === 'error' ? 'alert' : 'status'} className={messageType === 'error' ? 'form-alert' : 'success-alert'}>{message}</p>}
     <section className="booking-agenda" aria-label="Danh sách lịch đặt" aria-busy={query.isFetching}>
       <header className="booking-agenda-header"><div><CalendarDays size={21} /><strong>{filters.startDate && filters.startDate === filters.endDate ? formatSpaDate(filters.startDate) : 'Lịch đặt theo bộ lọc'}</strong><span className="small-muted">{query.isPending ? 'Đang tải…' : `${data.length} lịch đặt`}</span></div><div className="booking-quick-actions"><button className="icon-btn" aria-label="Ngày trước" onClick={() => changeDay(-1)}><ChevronLeft size={20} /></button><button className="icon-btn" aria-label="Ngày tiếp theo" onClick={() => changeDay(1)}><ChevronRight size={20} /></button><button className="icon-btn" aria-label="Tải lại lịch đặt" disabled={query.isFetching} onClick={() => query.refetch()}><RefreshCw size={17} /></button></div></header>
       {(filters.startTime || filters.endTime) && <span className="booking-filter-summary">Giờ {filters.startTime || '00:00'}–{filters.endTime || '23:59'} · gồm lịch chưa chọn giờ</span>}
-      {filterError ? null : query.isPending ? <p className="booking-empty" role="status">Đang tải lịch đặt…</p> : query.isError ? <div className="booking-empty" role="alert"><p>{query.error.message}</p><button className="btn secondary" onClick={() => query.refetch()}>Thử lại</button></div> : !data.length ? <div className="booking-empty booking-empty-agenda"><div className="booking-empty-mark" aria-hidden="true"><CalendarDays size={28} /></div><div className="booking-empty-copy"><span>Ngày đang xem</span><h2>Chưa có lịch</h2><p>Không có khách đặt lịch trong ngày này.</p></div><div className="booking-empty-actions"><button className="btn primary" onClick={() => open('create')}><Plus size={18} /> Tạo lịch đặt</button><button type="button" className="booking-next-day" onClick={() => changeDay(1)}>Xem ngày tiếp theo <ChevronRight size={17} /></button></div></div> : [...groups].map(([day, bookings]) => <section key={day} className="booking-day"><h2>{formatSpaDate(day)} <small>{bookings.length} lịch trên trang này</small></h2><div className="booking-day-list"><div className="booking-table-heading" aria-label="Tiêu đề cột lịch đặt"><span>Giờ hẹn</span><span>Khách hàng</span><span>Dịch vụ</span><span>{manager ? 'Chi nhánh / tư vấn' : 'Tư vấn'}</span><span>Nhu cầu / ghi chú</span><span>Đến</span><span>Thao tác</span></div>{bookings.map(booking => <CustomerBookingCard key={booking.id} booking={booking} writable={writable(booking)} showBranch={manager} onOpen={() => open('detail', booking.id)} onEdit={() => open('edit', booking.id)} onDelete={() => { mutation.reset(); setRemoving(booking) }} />)}</div></section>)}
+      {filterError ? null : query.isPending ? <p className="booking-empty" role="status">Đang tải lịch đặt…</p> : query.isError ? <div className="booking-empty" role="alert"><p>{query.error.message}</p><button className="btn secondary" onClick={() => query.refetch()}>Thử lại</button></div> : !data.length ? <div className="booking-empty booking-empty-agenda"><div className="booking-empty-mark" aria-hidden="true"><CalendarDays size={28} /></div><div className="booking-empty-copy"><span>Ngày đang xem</span><h2>Chưa có lịch</h2><p>Không có khách đặt lịch trong ngày này.</p></div><div className="booking-empty-actions"><button className="btn primary" onClick={() => open('create')}><Plus size={18} /> Tạo lịch đặt</button><button type="button" className="booking-next-day" onClick={() => changeDay(1)}>Xem ngày tiếp theo <ChevronRight size={17} /></button></div></div> : [...groups].map(([day, bookings]) => <section key={day} className="booking-day"><h2>{formatSpaDate(day)} <small>{bookings.length} lịch trên trang này</small></h2><div className="booking-day-list"><div className="booking-table-heading" aria-label="Tiêu đề cột lịch đặt"><span>Giờ hẹn</span><span>Khách hàng</span><span>Dịch vụ</span><span>{manager ? 'Chi nhánh / tư vấn' : 'Tư vấn'}</span><span>Nhu cầu / ghi chú</span><span>Đến</span><span>Thao tác</span></div>{bookings.map(booking => <CustomerBookingCard key={booking.id} booking={booking} writable={writable(booking)} showBranch={manager} onOpen={() => openBookingRecord(booking)} onEdit={() => open('edit', booking.id)} onDelete={() => { mutation.reset(); setRemoving(booking) }} />)}</div></section>)}
       {!query.isError && <Pagination page={safePage} totalPages={totalPages} totalItems={data.length} pageSize={pageSize} onChange={next => setPaging({ key, page: next })} label="lịch đặt" />}
     </section>
     {drawer && <FormDrawer title={drawer.mode === 'create' ? 'Tạo lịch đặt' : drawer.mode === 'edit' ? 'Chỉnh sửa lịch đặt' : 'Chi tiết lịch đặt'} className="booking-drawer" onClose={close}>
@@ -87,5 +129,6 @@ export default function CustomerBookingsPage() {
       </>}
     </FormDrawer>}
     {removing && <ConfirmDialog title="Xóa lịch đặt?" message={`Xóa lịch của ${removing.customer_name || 'khách hàng'} ngày ${formatSpaDate(removing.arrival_date)}?${mutation.isError ? ` ${mutation.error.message}` : ''}`} confirmLabel="Xóa lịch" pending={mutation.isPending} onCancel={() => { setRemoving(null); mutation.reset() }} onConfirm={() => mutation.mutate({ action: 'delete', id: removing.id })} />}
+    <CustomerRecordShare record={shareRecord} loading={sharing && !shareRecord} onDone={() => { setShareRecord(null); setSharing(false) }} onMessage={(text, type) => { setMessageType(type || 'status'); setMessage(text) }} />
   </div>
 }

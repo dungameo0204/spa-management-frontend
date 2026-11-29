@@ -44,7 +44,7 @@ export function validateBookingFilters(filters) {
   return ''
 }
 
-export function bookingPayload(form) {
+export function bookingPayload(form, customerProfile) {
   const name = String(form.customer_name || '').trim(), phone = String(form.customer_phone || '').trim()
   if (form.customer_type === 'NEW' && (!name || !phone)) throw new Error('Nhập họ tên và số điện thoại của khách mới.')
   if (form.customer_type === 'NEW' && !isDigitsOnly(phone)) throw new Error('Số điện thoại chỉ được chứa chữ số.')
@@ -62,6 +62,7 @@ export function bookingPayload(form) {
     customer_type: form.customer_type, customer_id: form.customer_type === 'EXISTING' ? Number(form.customer_id) : null,
     ...(form.customer_type === 'NEW' || name ? { customer_name: name } : {}),
     ...(form.customer_type === 'NEW' || phone ? { customer_phone: phone } : {}),
+    ...(form.customer_type === 'NEW' && customerProfile && Object.keys(customerProfile).length ? { customer_profile: customerProfile } : {}),
     branch_id: Number(form.branch_id), product_id: form.product_id ? Number(form.product_id) : null,
     arrival_date: form.arrival_date, arrival_time: form.arrival_time || null,
     consultation_total: amount, promotion_note: String(form.promotion_note || '').trim() || null,

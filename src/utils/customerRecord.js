@@ -110,6 +110,7 @@ export function paymentRecordRows(invoices = [], debtPayments = []) {
     id: `debt-payment:${payment.id}`,
     date: payment.payment_date,
     content: payment.invoice_id ? `Thanh toán bổ sung hóa đơn #${payment.invoice_id}` : 'Thanh toán bổ sung',
+    note: String(payment.note || '').trim(),
     amount: Number(payment.amount || 0),
   }))
   return [...invoiceRows, ...paymentRows].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || a.id.localeCompare(b.id))

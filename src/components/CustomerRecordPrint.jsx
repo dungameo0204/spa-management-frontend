@@ -58,7 +58,7 @@ function TreatmentServiceLines({ value }) {
 function PaymentHistory({ invoices, debtPayments, totalDebt, showNotes = true }) {
   const rows = paymentRecordRows(invoices, debtPayments)
   if (!rows.length) return null
-  return <section className="customer-record-payments"><h2>LỊCH SỬ THANH TOÁN</h2><p className="customer-record-payment-debt"><b>Công nợ còn lại:</b> <strong>{formatCurrency(totalDebt ?? 0)}</strong></p><table><thead><tr><th>Ngày</th><th>Nội dung</th><th>Số tiền</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td>{formatSpaDate(row.date)}</td><td>{row.content}{showNotes && row.note && <div className="customer-record-payment-note"><b>Ghi chú:</b> {row.note}</div>}</td><td>{formatCurrency(row.amount)}</td></tr>)}</tbody></table></section>
+  return <section className="customer-record-payments"><h2>LỊCH SỬ THANH TOÁN</h2><p className="customer-record-payment-debt"><b>Công nợ còn lại:</b> <strong>{formatCurrency(totalDebt ?? 0)}</strong></p><table><thead><tr><th>Ngày</th><th>Nội dung</th><th>Số tiền</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td>{formatSpaDate(row.date)}</td><td><div className="customer-record-payment-main">{row.content}</div>{showNotes && row.note && <div className="customer-record-payment-note"><b>Ghi chú:</b> {row.note}</div>}</td><td>{formatCurrency(row.amount)}</td></tr>)}</tbody></table></section>
 }
 
 function CustomerNote({ note }) {
@@ -90,7 +90,7 @@ export default function CustomerRecordPrint({ record, onDone, mode = 'print' }) 
     return () => { cancelAnimationFrame(frame); clearTimeout(timer); window.removeEventListener('afterprint', done) }
   }, [record, onDone, mode])
   if (!record) return null
-  const { customer, timeline = [], treatments, invoices = [], debtPayments = [] } = record
+  const { customer, timeline = [], treatments, invoices = [], debtPayments = [], booking } = record
   const referral = optionLabel(customer.referral_sources, referralSources)
   const cards = treatments || treatmentCards(timeline)
   const purchases = purchasedItems(timeline)
@@ -99,7 +99,7 @@ export default function CustomerRecordPrint({ record, onDone, mode = 'print' }) 
   const isShare = mode === 'share'
   const id = isShare ? 'customer-record-share' : 'customer-record-print'
   const paymentRows = paymentRecordRows(invoices, debtPayments)
-  const cleanedCustomerNote = cleanCustomerNote(customer.note)
+  const cleanedCustomerNote = isShare ? cleanCustomerNote(customer.note) : ''
   const hasConsultationPage = services.length > 0 || products.length > 0 || paymentRows.length > 0 || Boolean(cleanedCustomerNote)
   return createPortal(<div id={id} className={`customer-record-print${isShare ? ' is-share' : ''}`} aria-label={isShare ? 'Hồ sơ khách hàng để chia sẻ' : 'Hồ sơ khách hàng in'}>
     <style media="print">{'@page { size: A4 portrait; margin: var(--customer-record-page-margin-top, 12mm) var(--customer-record-page-margin-right, 11mm) var(--customer-record-page-margin-bottom, 15mm) var(--customer-record-page-margin-left, 11mm); }'}</style>
@@ -113,13 +113,22 @@ export default function CustomerRecordPrint({ record, onDone, mode = 'print' }) 
     </section>
     <section className="customer-record-page customer-record-advisory">
       <h1>THÔNG TIN TƯ VẤN</h1>
-      <div className="customer-record-writing"><WritingLine label="Công nợ còn lại" value={formatCurrency(customer.total_debt ?? 0)} /><WritingLine label="Kết luận tình trạng da" value={customer.skin_assessment} large /><WritingLine label="Dịch vụ điều trị" value={customer.consultation_note} large /></div>
+      <div className="customer-record-writing">
+        <WritingLine label="Công nợ còn lại" value={formatCurrency(customer.total_debt ?? 0)} />
+        <WritingLine label="Kết luận tình trạng da" value={customer.skin_assessment} large />
+        <WritingLine label="Dịch vụ điều trị" value={customer.consultation_note} large />
+        {booking && <>
+          <WritingLine label="Tư vấn" value={formatCurrency(booking.consultation_total ?? 0)} />
+          <WritingLine label="Nhu cầu / ưu đãi" value={booking.promotion_note || ''} large />
+          <WritingLine label="Ghi chú cho nhân viên" value={booking.note || ''} large />
+        </>}
+      </div>
     </section>
     {hasConsultationPage && <section className="customer-record-page customer-record-consultation">
       <PurchaseList title="DỊCH VỤ ĐÃ MUA" items={services} />
       <PurchaseList title="SẢN PHẨM ĐÃ MUA" items={products} />
-      <PaymentHistory invoices={invoices} debtPayments={debtPayments} totalDebt={customer.total_debt} showNotes={isShare} />
-      <CustomerNote note={customer.note} />
+      <PaymentHistory invoices={invoices} debtPayments={debtPayments} totalDebt={customer.total_debt} showNotes />
+      {isShare && <CustomerNote note={customer.note} />}
     </section>}
     <TreatmentSheet customer={customer} cards={cards} isShare={isShare} />
   </div>, document.body)

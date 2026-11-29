@@ -2,13 +2,26 @@ import { useRef, useState } from 'react'
 import SearchPicker from './SearchPicker'
 import MobileSelect from './MobileSelect'
 import ConfirmDialog from './ConfirmDialog'
+import CustomerFormFields from './CustomerFormFields'
 import useDraftGuard from './useDraftGuard'
 import { useBranchCatalog } from '../hooks/useProductCatalog'
 import MoneyInput from './MoneyInput'
 import { arrivalTimeSlots, bookingPayload, defaultBookingArrivalDate } from '../utils/customerBookings'
-import { dateOnly } from '../utils/format'
+import { prepareCustomerForm, validateCustomerForm } from '../utils/customerForm'
+import { dateOnly, today } from '../utils/format'
 import DateInput from './DateInput'
 import { digitsOnly } from '../utils/phone'
+
+function buildInitialCustomer(booking) {
+  const profile = booking?.customer_profile || {}
+  return {
+    ...profile,
+    fullname: profile.fullname || booking?.customer_name || '',
+    phone_number: profile.phone_number || booking?.customer_phone || '',
+    date_of_birth: dateOnly(profile.date_of_birth) || '',
+    profile_date: dateOnly(profile.profile_date) || (booking?.id ? '' : today()),
+  }
+}
 
 export default function CustomerBookingForm({ booking, branchId, user, pending, onSave, onCancel }) {
   const manager = user.system_role === 'MANAGER'
@@ -19,25 +32,47 @@ export default function CustomerBookingForm({ booking, branchId, user, pending, 
     arrival_date: dateOnly(booking?.arrival_date) || defaultBookingArrivalDate(), arrival_time: booking?.arrival_time?.slice(0, 5) || '',
     note: booking?.note || '', promotion_note: booking?.promotion_note || '', consultation_total: String(Math.round(Number(booking?.consultation_total || 0))), status: booking?.status || 'PENDING',
   })
-  const [form, setForm] = useState(initial.current), [error, setError] = useState('')
+  const initialCustomer = useRef(buildInitialCustomer(booking))
+  const [form, setForm] = useState(initial.current), [customerForm, setCustomerForm] = useState(initialCustomer.current), [error, setError] = useState('')
   const [customerLabel, setCustomerLabel] = useState(booking?.registered_customer_name || booking?.customer_name || '')
   const [productLabel, setProductLabel] = useState(booking?.product_name || '')
   const ref = useRef(null)
-  const guard = useDraftGuard(ref, JSON.stringify(form) !== JSON.stringify(initial.current), pending)
+  const isDirty = JSON.stringify(form) !== JSON.stringify(initial.current) || (form.customer_type === 'NEW' && JSON.stringify(customerForm) !== JSON.stringify(initialCustomer.current))
+  const guard = useDraftGuard(ref, isDirty, pending)
   const branches = useBranchCatalog({ enabled: manager })
   const set = (key, value) => setForm(current => ({ ...current, [key]: value }))
+  function updateCustomerField(key, value) {
+    setCustomerForm(current => ({ ...current, [key]: value }))
+    if (key === 'fullname') setForm(current => ({ ...current, customer_name: value }))
+    if (key === 'phone_number') setForm(current => ({ ...current, customer_phone: value }))
+  }
   function submit(event) {
     event.preventDefault(); setError('')
-    try { onSave(bookingPayload({ ...form, branch_id: manager ? form.branch_id : user.branch_id })) } catch (err) { setError(err.message) }
+    try {
+      let customerProfile
+      if (form.customer_type === 'NEW') {
+        const warning = validateCustomerForm(customerForm, today())
+        if (warning) { setError(warning); return }
+        const prepared = prepareCustomerForm(customerForm, booking?.id && booking?.customer_type === 'NEW' ? initialCustomer.current : undefined)
+        delete prepared.fullname
+        delete prepared.phone_number
+        if (Object.keys(prepared).length) customerProfile = prepared
+      }
+      onSave(bookingPayload({ ...form, branch_id: manager ? form.branch_id : user.branch_id }, customerProfile))
+    } catch (err) { setError(err.message) }
   }
   return <><form ref={ref} className="booking-editor" onSubmit={submit}>
     {error && <p className="form-alert" role="alert">{error}</p>}
     <fieldset disabled={pending}>
       <legend>1. Thông tin khách hàng</legend>
-      <div className="booking-customer-types" role="group" aria-label="Loại khách hàng">{[['NEW', 'Khách mới'], ['EXISTING', 'Khách cũ']].map(([type, label]) => <button type="button" key={type} aria-pressed={form.customer_type === type} className={`btn ${form.customer_type === type ? 'primary' : 'secondary'}`} onClick={() => { setForm(current => ({ ...current, customer_type: type, customer_id: '', customer_name: '', customer_phone: '' })); setCustomerLabel('') }}>{label}</button>)}</div>
-      {form.customer_type === 'EXISTING' && <SearchPicker resource="customers" label="Khách hàng đã đăng ký" value={form.customer_id} initialLabel={customerLabel} onChange={item => { setForm(current => ({ ...current, customer_id: item?.id || '', customer_name: item?.fullname || item?.name || '', customer_phone: item?.phone_number || '' })); setCustomerLabel(item?.fullname || item?.name || '') }} />}
-      <div className="booking-form-grid"><label className="field"><span>Họ và tên</span><input maxLength={255} required={form.customer_type === 'NEW'} value={form.customer_name} onChange={event => set('customer_name', event.target.value)} /></label><label className="field"><span>Số điện thoại</span><input type="tel" inputMode="numeric" pattern="[0-9]*" maxLength={50} required={form.customer_type === 'NEW'} value={form.customer_phone} onChange={event => set('customer_phone', digitsOnly(event.target.value))} /></label></div>
-      {form.customer_type === 'NEW' && <p className="small-muted">Đặt lịch không tự tạo hồ sơ khách hàng.</p>}
+      <div className="booking-customer-types" role="group" aria-label="Loại khách hàng">{[['NEW', 'Khách mới'], ['EXISTING', 'Khách cũ']].map(([type, label]) => <button type="button" key={type} aria-pressed={form.customer_type === type} className={`btn ${form.customer_type === type ? 'primary' : 'secondary'}`} onClick={() => { setForm(current => ({ ...current, customer_type: type, customer_id: '', customer_name: '', customer_phone: '' })); setCustomerForm({ fullname: '', phone_number: '', date_of_birth: '', profile_date: type === 'NEW' ? today() : '' }); setCustomerLabel('') }}>{label}</button>)}</div>
+      {form.customer_type === 'EXISTING' ? <>
+        <SearchPicker resource="customers" label="Khách hàng đã đăng ký" value={form.customer_id} initialLabel={customerLabel} onChange={item => { setForm(current => ({ ...current, customer_id: item?.id || '', customer_name: item?.fullname || item?.name || '', customer_phone: item?.phone_number || '' })); setCustomerLabel(item?.fullname || item?.name || '') }} />
+        <div className="booking-form-grid"><label className="field"><span>Họ và tên</span><input maxLength={255} value={form.customer_name} onChange={event => set('customer_name', event.target.value)} /></label><label className="field"><span>Số điện thoại</span><input type="tel" inputMode="numeric" pattern="[0-9]*" maxLength={50} value={form.customer_phone} onChange={event => set('customer_phone', digitsOnly(event.target.value))} /></label></div>
+      </> : <>
+        <CustomerFormFields value={customerForm} onChange={updateCustomerField} />
+        <p className="small-muted">{booking?.id ? 'Lưu lịch đặt sẽ đồng thời cập nhật hồ sơ khách hàng mới này.' : 'Lưu lịch đặt sẽ đồng thời tạo mới hồ sơ khách hàng trong hệ thống.'}</p>
+      </>}
     </fieldset>
     <fieldset disabled={pending}>
       <legend>2. Lịch hẹn và dịch vụ</legend>
