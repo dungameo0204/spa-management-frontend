@@ -629,3 +629,15 @@ html { scrollbar-gutter: stable; }
   flex-shrink: 0;
   cursor: pointer;
 }
+
+/* Balanced centered session verification / error page on all devices */
+.session-status-page{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:var(--cream)}
+.session-status-card{width:min(100%,440px);background:var(--white);border:1px solid var(--line);border-radius:20px;padding:34px 28px;box-shadow:var(--shadow);display:grid;gap:16px;text-align:center}
+.session-status-brand{display:inline-flex;align-items:center;justify-content:center;margin-bottom:4px}
+.session-status-brand img{width:96px;height:96px;object-fit:contain;border-radius:14px;display:block}
+.session-status-card h2{margin:0;font-size:clamp(22px,3.2vw,26px);line-height:1.25;color:var(--ink)}
+.session-status-desc{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+.session-status-alert{margin:0;text-align:left}
+.session-status-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.session-status-actions .btn{flex:1 1 140px;min-height:44px}
+@media(max-width:480px){.session-status-card{padding:26px 20px;border-radius:16px}.session-status-actions .btn{flex:1 1 100%}}

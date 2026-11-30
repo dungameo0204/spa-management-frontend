@@ -66,10 +66,14 @@ export function AuthProvider({ children }) {
   }
   const waiting = status === 'checking', failed = status === 'error' || status === 'blocked'
   return <AuthContext.Provider value={{ user: status === 'authenticated' ? session?.user : null, token: session?.token, status, login, logout, retry: restore }}>
-    {waiting || failed ? <div className="login-page"><section className="login-card" aria-label="Trạng thái phiên đăng nhập">
+    {waiting || failed ? <div className="session-status-page"><section className="session-status-card" aria-label="Trạng thái phiên đăng nhập">
+      <div className="session-status-brand"><img src="/icons/rosa-logo.jpg" alt="ROSA Clinic & Aesthetic" width="96" height="96" /></div>
       <h2>{waiting ? 'Đang kiểm tra phiên đăng nhập…' : status === 'blocked' ? 'Không thể truy cập Spa' : 'Chưa thể xác minh phiên đăng nhập'}</h2>
-      {waiting ? <p role="status">Vui lòng chờ trong giây lát.</p> : <><p role="alert">{error?.message}</p><button className="btn primary" onClick={restore}>Thử lại</button></>}
-      <button className="btn" onClick={logout}>Đăng xuất</button>
+      {waiting ? <p className="session-status-desc" role="status">Vui lòng chờ trong giây lát.</p> : <p className="form-alert session-status-alert" role="alert">{error?.message}</p>}
+      <div className="session-status-actions">
+        {!waiting && <button type="button" className="btn primary" onClick={restore}>Thử lại</button>}
+        <button type="button" className="btn secondary" onClick={logout}>Đăng xuất</button>
+      </div>
     </section></div> : children}
   </AuthContext.Provider>
 }
