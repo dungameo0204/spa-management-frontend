@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import TransactionPage from './TransactionPage'
-import { createLegacyDebtPayment, createResource, getRemainingDebt, getResource, listResource } from '../api/resources'
+import { createLegacyDebtPayment, createResource, deleteResource, getRemainingDebt, getResource, listResource, updateResource } from '../api/resources'
 import { loadReceipt } from '../utils/printReceipt'
 
 const context = vi.hoisted(() => ({ role: 'STAFF', branch: 2 }))
@@ -201,4 +201,137 @@ it('does not invent a receipt identifier when the saved response omits it', asyn
   await screen.findByText(/phản hồi thiếu mã phiếu để in/)
   expect(createLegacyDebtPayment).toHaveBeenCalledTimes(1)
   expect(loadReceipt).not.toHaveBeenCalled()
+})
+
+it('allows editing a legacy debt payment without invoice_id and includes current voucher amount in max balance', async () => {
+  const legacyPayment = {
+    id: 9,
+    customer_id: 123,
+    customer_name: customer.fullname,
+    invoice_id: null,
+    amount: 200000,
+    payment_method: 'CASH',
+    payment_date: '2026-10-30',
+    collection_branch_id: 2,
+    collection_branch_name: 'Cơ sở Hai',
+    branch_id: 2,
+    branch_name: 'Cơ sở Hai',
+    note: 'Thu nợ cũ',
+  }
+  listResource.mockImplementation(async resource => ({
+    data: resource === 'debts' ? [legacyPayment] : resource === 'customers' ? [{ id: customer.id, fullname: customer.fullname }] : resource === 'branches' ? [{ id: 2, name: 'Cơ sở Hai' }] : [],
+    total: 1,
+  }))
+  // Customer currently has 0 remaining legacy_debt because voucher #9 already paid 200k.
+  getResource.mockImplementation(async (resource) => resource === 'debts' ? legacyPayment : { ...customer, legacy_debt: 0, total_debt: 1000000 })
+  updateResource.mockResolvedValue({ debtPaymentId: 9 })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const actor = userEvent.setup()
+  render(<QueryClientProvider client={client}><MemoryRouter><TransactionPage resource="debts" /></MemoryRouter></QueryClientProvider>)
+  await actor.click(await screen.findByText('Nợ cũ — không có hóa đơn'))
+  await actor.click(await screen.findByRole('button', { name: 'Chỉnh sửa' }))
+  expect(await screen.findByText(/Nợ cũ có thể thu: 200\.000/)).toBeInTheDocument()
+  expect(screen.queryByLabelText('Mã hóa đơn')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Cơ sở thu')).not.toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Số tiền thu'), { target: { value: '250000' } })
+  expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled()
+  fireEvent.change(screen.getByLabelText('Số tiền thu'), { target: { value: '150000' } })
+  await actor.selectOptions(screen.getByLabelText('Phương thức thanh toán'), 'TRANSFER')
+  await actor.clear(screen.getByLabelText('Ghi chú'))
+  await actor.type(screen.getByLabelText('Ghi chú'), 'Sửa thu nợ cũ')
+  await actor.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+  await waitFor(() => expect(updateResource).toHaveBeenCalledExactlyOnceWith('debts', 9, {
+    customer_id: 123,
+    amount: 150000,
+    payment_method: 'TRANSFER',
+    note: 'Sửa thu nợ cũ',
+  }))
+  expect(getRemainingDebt).not.toHaveBeenCalled()
+})
+
+it('allows MANAGER to change collection branch when editing a legacy debt payment', async () => {
+  context.role = 'MANAGER'; context.branch = ''
+  const legacyPayment = {
+    id: 9,
+    customer_id: 123,
+    customer_name: customer.fullname,
+    invoice_id: null,
+    amount: 200000,
+    payment_method: 'CASH',
+    payment_date: '2026-10-30',
+    collection_branch_id: 2,
+    collection_branch_name: 'Cơ sở Hai',
+    branch_id: 2,
+    branch_name: 'Cơ sở Hai',
+    note: '',
+  }
+  listResource.mockImplementation(async resource => ({
+    data: resource === 'debts' ? [legacyPayment] : resource === 'branches' ? [{ id: 1, name: 'Cơ sở Một' }, { id: 2, name: 'Cơ sở Hai' }] : [],
+    total: 1,
+  }))
+  getResource.mockImplementation(async resource => resource === 'debts' ? legacyPayment : customer)
+  updateResource.mockResolvedValue({ debtPaymentId: 9 })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const actor = userEvent.setup()
+  render(<QueryClientProvider client={client}><MemoryRouter><TransactionPage resource="debts" /></MemoryRouter></QueryClientProvider>)
+  await actor.click(await screen.findByText('Nợ cũ — không có hóa đơn'))
+  await actor.click(await screen.findByRole('button', { name: 'Chỉnh sửa' }))
+  await screen.findByText(/Nợ cũ có thể thu: 700\.000/)
+  const branchSelect = screen.getByLabelText('Cơ sở thu')
+  expect(branchSelect).toHaveValue('2')
+  const dateInput = screen.getByLabelText('Ngày thu')
+  expect(dateInput).toHaveValue('2026-10-30')
+  await actor.selectOptions(branchSelect, '1')
+  fireEvent.change(dateInput, { target: { value: '2026-11-05' } })
+  await actor.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+  await waitFor(() => expect(updateResource).toHaveBeenCalledExactlyOnceWith('debts', 9, {
+    customer_id: 123,
+    amount: 200000,
+    payment_method: 'CASH',
+    note: null,
+    payment_date: '2026-11-05',
+    collection_branch_id: 1,
+  }))
+})
+
+it('sends payment_date when MANAGER creates legacy or invoice debt payments', async () => {
+  context.role = 'MANAGER'; context.branch = 2
+  const { actor } = await openForm()
+  fireEvent.change(screen.getByLabelText('Ngày thu'), { target: { value: '2026-11-02' } })
+  await actor.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+  await waitFor(() => expect(createLegacyDebtPayment).toHaveBeenCalledWith(expect.objectContaining({
+    customer_id: 123,
+    amount: 500000,
+    collection_branch_id: 2,
+    payment_date: '2026-11-02',
+  })))
+})
+
+it('allows deleting a legacy debt payment and refreshes dependent queries', async () => {
+  const legacyPayment = {
+    id: 9,
+    customer_id: 123,
+    customer_name: customer.fullname,
+    invoice_id: null,
+    amount: 200000,
+    payment_method: 'CASH',
+    payment_date: '2026-10-30',
+    collection_branch_id: 2,
+    collection_branch_name: 'Cơ sở Hai',
+    branch_id: 2,
+    branch_name: 'Cơ sở Hai',
+  }
+  listResource.mockImplementation(async resource => ({ data: resource === 'debts' ? [legacyPayment] : [], total: 1 }))
+  getResource.mockResolvedValue(legacyPayment)
+  deleteResource.mockResolvedValue({ message: 'Xóa phiếu thu nợ thành công' })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const invalidate = vi.spyOn(client, 'invalidateQueries')
+  const actor = userEvent.setup()
+  render(<QueryClientProvider client={client}><MemoryRouter><TransactionPage resource="debts" /></MemoryRouter></QueryClientProvider>)
+  await actor.click(await screen.findByText('Nợ cũ — không có hóa đơn'))
+  await actor.click(await screen.findByRole('button', { name: 'Xóa' }))
+  await actor.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+  await waitFor(() => expect(deleteResource).toHaveBeenCalledExactlyOnceWith('debts', 9))
+  for (const key of ['customers', 'picker', 'reports', 'overview']) expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] }, { throwOnError: true })
+  expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['debts'] }))
 })
