@@ -18,8 +18,9 @@ import './TodayTreatments.css'
 import DateInput from './DateInput'
 
 export default function TodayTreatments() {
-  const { branchId } = useBranch(), { user } = useAuth(), qc = useQueryClient()
+  const { branchId: selectedBranchId } = useBranch(), { user } = useAuth(), qc = useQueryClient()
   const manager = user.system_role === 'MANAGER'
+  const branchId = manager ? selectedBranchId : user.branch_id
   const [viewDate, setViewDate] = useState(today)
   const [sessionEditor, setSessionEditor] = useState(null)
   const [page, setPage] = useState(1), [undo, setUndo] = useState(null)
@@ -64,12 +65,26 @@ export default function TodayTreatments() {
     }
   }
 
+  // Gộp tất cả các thẻ liệu trình của cùng 1 khách hàng vào 1 khối duy nhất
+  const customerGroupMap = new Map()
+  for (const block of blocks) {
+    const leadCard = block.groupRow?.card || block.childRows[0]?.card
+    const customerKey = leadCard?.customer_id != null ? `id:${leadCard.customer_id}` : `name:${leadCard?.customer_name || ''}`
+    let customerGroup = customerGroupMap.get(customerKey)
+    if (!customerGroup) {
+      customerGroup = { key: customerKey, customerName: leadCard?.customer_name || '', blocks: [] }
+      customerGroupMap.set(customerKey, customerGroup)
+    }
+    customerGroup.blocks.push(block)
+  }
+  const customerGroups = [...customerGroupMap.values()]
+
   const PAGE_SIZE = 10
-  const pages = Math.max(1, Math.ceil(blocks.length / PAGE_SIZE))
+  const pages = Math.max(1, Math.ceil(customerGroups.length / PAGE_SIZE))
   const currentPage = Math.min(page, pages)
   const startIdx = (currentPage - 1) * PAGE_SIZE
-  const endIdx = Math.min(startIdx + PAGE_SIZE, blocks.length)
-  const visibleBlocks = blocks.slice(startIdx, endIdx)
+  const endIdx = Math.min(startIdx + PAGE_SIZE, customerGroups.length)
+  const visibleCustomerGroups = customerGroups.slice(startIdx, endIdx)
   function changeViewDate(offset) {
     const date = new Date(`${viewDate}T12:00:00+07:00`)
     date.setUTCDate(date.getUTCDate() + offset)
@@ -89,8 +104,8 @@ export default function TodayTreatments() {
         groupChildren.forEach(child => childByTreatmentId.set(Number(child.treatment_id), child))
         return updateGroupedTreatmentExecution(parentHistory.id, { treatment_id: parentHistory.treatment_id, children: [...childByTreatmentId.values()] })
       }
-      if (groupChildren) return executeTreatment({ treatment_id: card.id, ...(manager ? { branch_id: Number(branch), execution_date } : {}), children: groupChildren })
-      const created = await executeTreatment({ treatment_id: card.id, ...(manager ? { branch_id: Number(branch), execution_date } : {}), staffs: [] })
+      if (groupChildren) return executeTreatment({ treatment_id: card.id, ...(branch ? { branch_id: Number(branch) } : {}), execution_date, children: groupChildren })
+      const created = await executeTreatment({ treatment_id: card.id, ...(branch ? { branch_id: Number(branch) } : {}), execution_date, staffs: [] })
       if (assigned.length) {
         try { await assignTreatmentStaffs(created.treatmentHistoryId, assigned) }
         catch (error) { throw new Error(`Đã ghi nhận buổi #${created.treatmentHistoryId} nhưng chưa gán được nhân viên: ${error.message}. Mở lại thẻ để gán, không tick lần nữa.`) }
@@ -115,63 +130,77 @@ export default function TodayTreatments() {
   }
   return <section className="section-card today-treatments">
     <div className="surface-heading today-treatments-heading"><div><span className="eyebrow">KHÁCH LÀM DỊCH VỤ</span><h2>{viewingToday ? 'Khách hàng hôm nay' : `Khách hàng ngày ${formatSpaDate(viewDate)}`}</h2></div><div className="today-date-picker" aria-label="Chọn ngày xem khách hàng"><button type="button" className="icon-btn" aria-label="Ngày trước" onClick={() => changeViewDate(-1)}><ChevronLeft size={20} /></button><label className="today-date-input"><span>Ngày xem</span><DateInput aria-label="Ngày xem" max={todayDate} value={viewDate} onChange={selectViewDate} /></label><button type="button" className="btn secondary today-button" disabled={viewingToday} onClick={() => selectViewDate(todayDate)}>Hôm nay</button><button type="button" className="icon-btn" aria-label="Ngày tiếp theo" disabled={viewingToday} onClick={() => changeViewDate(1)}><ChevronRight size={20} /></button></div></div>
-    <p className="small-muted">{viewingToday ? <>Thẻ tạo hôm nay hoặc có buổi thực hiện hôm nay. Tick để ghi nhận, bấm tên nhân viên để sửa, bỏ tick để hoàn tác.{!manager && ' Nhân viên chỉ được hoàn tác buổi có ngày thực hiện và ngày tạo đều là hôm nay, tại cơ sở của mình.'}</> : manager ? <>Đang xem các buổi đã thực hiện ngày {formatSpaDate(viewDate)}. Quản lý vẫn có thể ghi nhận, gán lại nhân viên hoặc hoàn tác tại ngày này.</> : <>Đang xem các buổi đã thực hiện ngày {formatSpaDate(viewDate)}. Nhân viên có thể gán lại nhân viên thực hiện, nhưng không thể ghi nhận hoặc hoàn tác từ màn này.</>}</p>
-    <div className="list-toolbar today-treatments-toolbar"><div /><div className="list-toolbar-actions"><span className="list-count">{blocks.length} lượt khách</span><RefreshButton label="Tải lại danh sách khách hàng" disabled={query.isFetching || cardDetails.some(detail => detail.isFetching)} onClick={refreshTable} /></div></div>
+    <p className="small-muted">{viewingToday ? <>Thẻ tạo hôm nay hoặc có buổi thực hiện hôm nay. Tick để ghi nhận, bấm tên nhân viên để sửa, bỏ tick để hoàn tác.</> : <>Đang xem các buổi đã thực hiện ngày {formatSpaDate(viewDate)}. Bạn có thể ghi nhận, gán lại nhân viên hoặc hoàn tác tại ngày này.</>}</p>
+    <div className="list-toolbar today-treatments-toolbar"><div /><div className="list-toolbar-actions"><span className="list-count">{customerGroups.length} khách hàng</span><RefreshButton label="Tải lại danh sách khách hàng" disabled={query.isFetching || cardDetails.some(detail => detail.isFetching)} onClick={refreshTable} /></div></div>
     {detailError && <p role="alert" className="form-alert">Không tải được lịch sử thực hiện: {detailError.message}</p>}
     {message && <p role="alert" aria-live="assertive" className={messageType === 'error' ? 'form-alert today-mutation-alert' : 'success-alert'}>{message}</p>}
-    {query.isError ? <p className="form-alert">Không tải được thẻ: {query.error.message}</p> : query.isLoading ? <p>Đang tải thẻ...</p> : blocks.length ? <>
+    {query.isError ? <p className="form-alert">Không tải được thẻ: {query.error.message}</p> : query.isLoading ? <p>Đang tải thẻ...</p> : customerGroups.length ? <>
       <div className="table-scroll"><table><colgroup><col className="today-col-customer" /><col className="today-col-service" /><col className="today-col-completed" /><col className="today-col-staff" /><col className="today-col-note" /><col className="today-col-signature" /></colgroup><thead><tr><th>Khách hàng</th><th>Dịch vụ</th><th>{viewingToday ? 'Đã làm hôm nay' : 'Đã thực hiện'}</th><th>Nhân viên thực hiện</th><th>Ghi chú</th><th>Chữ ký khách hàng</th></tr></thead>
-      {visibleBlocks.map(block => (
-        <tbody className="today-visit" key={block.groupRow ? `block-group-${block.groupRow.card.id}-${block.groupRow.groupKey || '0'}` : `block-standalone-${block.childRows[0]?.card.id}-${block.childRows[0]?.history?.id || 'new'}`}>
-          {block.groupRow && (() => {
-            const { card, groupKey, groupTitle, sessions: rowSessions } = block.groupRow
-            const sessions = rowSessions || []
-            return <tr key={`group-${card.id}-${groupKey || '0'}`} className="today-treatment-group">
-              <td data-label="Khách hàng"><strong>{card.customer_name}</strong></td>
-              <td colSpan={3}>
-                <div className="today-group-heading">
-                  <strong>{groupTitle || card.product_name}</strong>
-                  <small>{sessions.length ? `${sessions.length} dịch vụ` : `${card.children?.length || 0} dịch vụ`}</small>
-                </div>
-              </td>
-              <td data-label="Ghi chú"><span className="today-session-note">{block.groupRow.history?.note || '—'}</span></td>
-              <td data-label="Chữ ký khách hàng">
-                {sessions.length ? <TreatmentGroupSignature card={card} history={block.groupRow.history} sessions={sessions} user={user} onUpdated={refreshTable} /> : '—'}
-              </td>
-            </tr>
-          })()}
-          {block.childRows.map(row => {
-            const { card, history, multiple, child, groupKey, parentHistory } = row
-            const groupRoot = block.groupRow?.card
-            const canUndo = canUndoTreatmentExecution(user, parentHistory || history)
-            const signed = Boolean(history?.customer_signature_svg || history?.customer_signed_at)
-            const allowed = canFollowUpTreatmentHistory(user, history)
-            const suffix = multiple ? ` · Buổi #${history?.id}` : ''
-            return <Fragment key={`row-${card.id}-${history?.id || 'new'}-${groupKey || 'standalone'}`}>
-              <tr className={child ? 'today-treatment-child' : 'today-treatment-standalone'} data-history-id={history?.id}>
-                <td data-label="Khách hàng">{child ? null : card.customer_name}</td>
-                <td data-label="Dịch vụ"><span className={child ? 'today-child-service' : undefined}>{card.product_name}</span></td>
-                <td data-label="Đã làm hôm nay"><input type="checkbox" aria-label={`Đã làm ${card.customer_name} - ${card.product_name}${suffix}`} checked={Boolean(history)} disabled={(Boolean(history) && !canUndo) || (!history && (!manager && !viewingToday)) || (!history && !canExecuteCard(card)) || mutation.isPending || undoMutation.isPending} onChange={event => history ? (!event.target.checked && canUndo && setUndo(child && parentHistory ? { parentHistory, childHistory: history } : (parentHistory || history).id)) : record(groupRoot || card, parentHistory, groupRoot ? card : null)} /></td>
-                <td data-label="Nhân viên thực hiện">
-                  {history ? <InvoiceChildStaffPicker name={card.product_name} selected={(history.staffs || []).map(staff => ({ staff_id: Number(staff.staff_id) }))} disabled={Boolean(child && !(history.staffs?.length) && parentHistory?.children?.some(entry => Number(entry.id) !== Number(history.id) && entry.staffs?.length))} onChange={assigned => mutation.mutate({ card, historyId: history.id, assigned, parentHistory, history })} branchId={history.branch_id || parentHistory?.branch_id || branchId || 'required'} className="today-staff-picker" /> : 'Chưa thực hiện'}
-                </td>
-                <td data-label="Ghi chú">{child ? null : <span className="today-session-note">{history?.note || '—'}</span>}</td>
-                <td data-label="Chữ ký khách hàng">
-                  {child ? null : history ? <div className="today-session-signatures"><div className="today-signature-preview">{history.customer_signature_svg && <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(history.customer_signature_svg)}`} alt={`Chữ ký buổi #${history.id}`} />}<small>{signed ? 'Đã ký' : 'Chưa ký'}</small></div><button type="button" className="session-followup-button" aria-label={`${allowed ? 'Ghi chú và chữ ký' : 'Xem buổi'} #${history.id} - ${card.customer_name}`} onClick={() => setSessionEditor({ card, history })}><Pencil size={12} aria-hidden="true" />{allowed ? signed ? 'Ghi chú / Xem' : 'Ghi chú / Ký' : 'Xem'}</button></div> : '—'}
-                </td>
-              </tr>
-            </Fragment>
-          })}
-        </tbody>
-      ))}
+      {visibleCustomerGroups.map(customerGroup => {
+        const totalRows = customerGroup.blocks.reduce((sum, block) => sum + (block.groupRow ? 1 : 0) + block.childRows.length, 0)
+        const cardCount = customerGroup.blocks.length
+        let customerNameShown = false
+        return (
+          <tbody className="today-visit" key={customerGroup.key}>
+            {customerGroup.blocks.map(block => {
+              const blockKey = block.groupRow ? `block-group-${block.groupRow.card.id}-${block.groupRow.groupKey || '0'}` : `block-standalone-${block.childRows[0]?.card.id}-${block.childRows[0]?.history?.id || 'new'}`
+              return <Fragment key={blockKey}>
+                {block.groupRow && (() => {
+                  const { card, groupKey, groupTitle, sessions: rowSessions } = block.groupRow
+                  const sessions = rowSessions || []
+                  const showName = !customerNameShown
+                  customerNameShown = true
+                  return <tr key={`group-${card.id}-${groupKey || '0'}`} className={`today-treatment-group${showName ? ' is-customer-first' : ''}`}>
+                    {showName && <td data-label="Khách hàng" rowSpan={totalRows} className="today-customer-cell"><div className="today-customer-identity"><strong>{card.customer_name}</strong>{cardCount > 1 && <span className="today-customer-cards-pill">{cardCount} thẻ</span>}</div></td>}
+                    <td colSpan={3}>
+                      <div className="today-group-heading">
+                        <strong>{groupTitle || card.product_name}</strong>
+                        <small>{sessions.length ? `${sessions.length} dịch vụ` : `${card.children?.length || 0} dịch vụ`}</small>
+                      </div>
+                    </td>
+                    <td data-label="Ghi chú"><span className="today-session-note">{block.groupRow.history?.note || '—'}</span></td>
+                    <td data-label="Chữ ký khách hàng">
+                      {sessions.length ? <TreatmentGroupSignature card={card} history={block.groupRow.history} sessions={sessions} user={user} onUpdated={refreshTable} /> : '—'}
+                    </td>
+                  </tr>
+                })()}
+                {block.childRows.map(row => {
+                  const { card, history, multiple, child, groupKey, parentHistory } = row
+                  const groupRoot = block.groupRow?.card
+                  const canUndo = canUndoTreatmentExecution(user, parentHistory || history)
+                  const signed = Boolean(history?.customer_signature_svg || history?.customer_signed_at)
+                  const allowed = canFollowUpTreatmentHistory(user, history)
+                  const suffix = multiple ? ` · Buổi #${history?.id}` : ''
+                  const showName = !child && !customerNameShown
+                  if (showName) customerNameShown = true
+                  return <Fragment key={`row-${card.id}-${history?.id || 'new'}-${groupKey || 'standalone'}`}>
+                    <tr className={`${child ? 'today-treatment-child' : 'today-treatment-standalone'}${showName ? ' is-customer-first' : ''}`} data-history-id={history?.id}>
+                      {showName && <td data-label="Khách hàng" rowSpan={totalRows} className="today-customer-cell"><div className="today-customer-identity"><strong>{card.customer_name}</strong>{cardCount > 1 && <span className="today-customer-cards-pill">{cardCount} thẻ</span>}</div></td>}
+                      <td data-label="Dịch vụ"><span className={child ? 'today-child-service' : undefined}>{card.product_name}</span></td>
+                      <td data-label="Đã làm hôm nay"><input type="checkbox" aria-label={`Đã làm ${card.customer_name} - ${card.product_name}${suffix}`} checked={Boolean(history)} disabled={(Boolean(history) && !canUndo) || (!history && !canExecuteCard(card)) || mutation.isPending || undoMutation.isPending} onChange={event => history ? (!event.target.checked && canUndo && setUndo(child && parentHistory ? { parentHistory, childHistory: history } : (parentHistory || history).id)) : record(groupRoot || card, parentHistory, groupRoot ? card : null)} /></td>
+                      <td data-label="Nhân viên thực hiện">
+                        {history ? <InvoiceChildStaffPicker name={card.product_name} selected={(history.staffs || []).map(staff => ({ staff_id: Number(staff.staff_id) }))} disabled={Boolean(child && !(history.staffs?.length) && parentHistory?.children?.some(entry => Number(entry.id) !== Number(history.id) && entry.staffs?.length))} onChange={assigned => mutation.mutate({ card, historyId: history.id, assigned, parentHistory, history })} branchId={history.branch_id || parentHistory?.branch_id || branchId || 'required'} className="today-staff-picker" /> : 'Chưa thực hiện'}
+                      </td>
+                      <td data-label="Ghi chú">{child ? null : <span className="today-session-note">{history?.note || '—'}</span>}</td>
+                      <td data-label="Chữ ký khách hàng">
+                        {child ? null : history ? <div className="today-session-signatures"><div className="today-signature-preview">{history.customer_signature_svg && <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(history.customer_signature_svg)}`} alt={`Chữ ký buổi #${history.id}`} />}<small>{signed ? 'Đã ký' : 'Chưa ký'}</small></div><button type="button" className="session-followup-button" aria-label={`${allowed ? 'Ghi chú và chữ ký' : 'Xem buổi'} #${history.id} - ${card.customer_name}`} onClick={() => setSessionEditor({ card, history })}><Pencil size={12} aria-hidden="true" />{allowed ? signed ? 'Ghi chú / Xem' : 'Ghi chú / Ký' : 'Xem'}</button></div> : '—'}
+                      </td>
+                    </tr>
+                  </Fragment>
+                })}
+              </Fragment>
+            })}
+          </tbody>
+        )
+      })}
       </table></div>
       <Pagination
         page={currentPage}
         totalPages={pages}
-        totalItems={blocks.length}
+        totalItems={customerGroups.length}
         pageSize={PAGE_SIZE}
         onChange={setPage}
-        label="lượt khách"
+        label="khách hàng"
       />
     </> : <p className="small-muted">{viewingToday ? 'Chưa có khách làm dịch vụ hôm nay.' : `Chưa có khách làm dịch vụ ngày ${formatSpaDate(viewDate)}.`}</p>}
     {undo && <ConfirmDialog title="Hoàn tác buổi thực hiện?" message="Buổi thực hiện và tiền công đã ghi nhận sẽ bị hoàn tác." pending={undoMutation.isPending} onCancel={() => setUndo(null)} onConfirm={() => undoMutation.mutate(undo)} />}

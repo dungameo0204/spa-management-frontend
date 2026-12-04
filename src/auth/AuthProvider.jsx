@@ -62,6 +62,7 @@ export function AuthProvider({ children }) {
     const result = await loginRequest(credentials)
     if (!mounted.current || identity.current !== attempt) return
     if (!allowedUser(result?.data?.user) || !result?.data?.token) throw new Error('Tài khoản này không thuộc ứng dụng quản lý spa.')
+    sessionStorage.removeItem('xuly.branch')
     saveSession(result.data); queryClient.clear(); current.current = result.data; setSession(result.data); setError(null); setStatus('authenticated')
   }
   const waiting = status === 'checking', failed = status === 'error' || status === 'blocked'

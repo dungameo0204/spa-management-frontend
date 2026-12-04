@@ -20,7 +20,7 @@ function searchText(value) {
 
 export function StaffPickerModal({ name, selected = [], branchId, onClose, onSave }) {
   const { user } = useAuth()
-  const branch = user.system_role === 'STAFF' ? user.branch_id : branchId
+  const branch = branchId && branchId !== 'required' ? branchId : (user.system_role === 'STAFF' ? user.branch_id : '')
   const roles = useQuery({ queryKey: ['roles', 'invoice-staff-picker'], queryFn: () => listPickerResources('roles') })
   const people = useStaffCatalog({ enabled: Boolean(branch) })
   const available = (people.data || []).filter(person => Number(person.branch_id) === Number(branch))
@@ -34,7 +34,7 @@ export function StaffPickerModal({ name, selected = [], branchId, onClose, onSav
 export default function InvoiceChildStaffPicker({ name, selected = [], branchId, onChange, disabled = false, className = '' }) {
   const [open, setOpen] = useState(false)
   const { user } = useAuth()
-  const branch = user.system_role === 'STAFF' ? user.branch_id : branchId
+  const branch = branchId && branchId !== 'required' ? branchId : (user.system_role === 'STAFF' ? user.branch_id : '')
   const roles = useQuery({ queryKey: ['roles', 'invoice-staff-picker'], queryFn: () => listPickerResources('roles') })
   const people = useStaffCatalog({ enabled: Boolean(branch) })
   const available = (people.data || []).filter(person => Number(person.branch_id) === Number(branch))

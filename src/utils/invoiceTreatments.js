@@ -45,8 +45,9 @@ function recordedOnDate(card, branchId, executionDate) {
   return (card.histories || []).some(history => !history.deleted_at && dateOnly(history.execution_date) === dateOnly(executionDate) && (!branchId || Number(history.branch_id) === Number(branchId)))
 }
 
-function groupPayload(rootId, branchId, executionDate, children, metadata) {
+function groupPayload(invoiceId, rootId, branchId, executionDate, children, metadata) {
   return {
+    invoice_id: invoiceId,
     treatment_id: rootId,
     ...(branchId ? { branch_id: branchId } : {}),
     execution_date: executionDate,
@@ -90,10 +91,10 @@ export async function recordInvoiceSessions(invoiceId, lines, branchId, itemMapp
     const detail = await assertStandaloneCard(invoiceId, treatmentId, line.product_name)
     if (recordedOnDate(detail, branchId, executionDate)) { alreadyRecorded.push(line.product_name || 'Dịch vụ'); continue }
     let created
-    try { created = await executeTreatment({ treatment_id: treatmentId, ...(branchId ? { branch_id: branchId } : {}), execution_date: executionDate, staffs: [], ...(line.sessionNote?.trim() ? { note: line.sessionNote.trim() } : {}), ...(line.sessionSignature ? { customer_signature_svg: line.sessionSignature } : {}) }) }
+    try { created = await executeTreatment({ invoice_id: invoiceId, treatment_id: treatmentId, ...(branchId ? { branch_id: branchId } : {}), execution_date: executionDate, staffs: [], ...(line.sessionNote?.trim() ? { note: line.sessionNote.trim() } : {}), ...(line.sessionSignature ? { customer_signature_svg: line.sessionSignature } : {}) }) }
     catch (error) { throw new Error(`Hóa đơn #${invoiceId} đã lưu; không xác nhận được buổi cho ${line.product_name}: ${error.message}. Kiểm tra lịch sử thẻ trước khi thực hiện lại.`) }
     if (line.performStaffs?.length) {
-      try { await assignTreatmentStaffs(created.treatmentHistoryId, line.performStaffs) }
+      try { await assignTreatmentStaffs(created.treatmentHistoryId, line.performStaffs, invoiceId) }
       catch (error) { throw new Error(`Hóa đơn #${invoiceId} và buổi #${created.treatmentHistoryId} đã lưu nhưng chưa gán được nhân viên: ${error.message}. Gán lại trong Thẻ liệu trình, không tick lần nữa.`) }
     }
   }
@@ -112,10 +113,10 @@ export async function recordInvoiceSessions(invoiceId, lines, branchId, itemMapp
         if (pending.length !== children.length) alreadyRecorded.push(group.name || 'Dịch vụ')
         if (pending.length) {
           pending.forEach(child => childByTreatmentId.set(Number(child.treatment_id), { treatment_id: child.treatment_id, staffs: child.staffs }))
-          await updateGroupedTreatmentExecution(visit.id, { treatment_id: group.rootId, children: [...childByTreatmentId.values()] })
+          await updateGroupedTreatmentExecution(visit.id, { invoice_id: invoiceId, treatment_id: group.rootId, children: [...childByTreatmentId.values()] })
         }
       } else {
-        await executeTreatment(groupPayload(group.rootId, branchId, executionDate, children.map(({ treatment_id, staffs }) => ({ treatment_id, staffs })), group))
+        await executeTreatment(groupPayload(invoiceId, group.rootId, branchId, executionDate, children.map(({ treatment_id, staffs }) => ({ treatment_id, staffs })), group))
       }
     } catch (error) {
       throw new Error(`Hóa đơn #${invoiceId} đã lưu; không xác nhận được buổi cho ${group.name}: ${error.message}. Kiểm tra lịch sử thẻ trước khi thực hiện lại.`)

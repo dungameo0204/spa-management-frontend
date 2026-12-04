@@ -7,7 +7,7 @@ import MobileSelect from './MobileSelect'
 
 export default function RoleStaffPicker({ selected = [], onChange, branchId, label = 'Nhân viên thực hiện' }) {
   const { user } = useAuth()
-  const effectiveBranch = user.system_role === 'STAFF' ? user.branch_id : branchId
+  const effectiveBranch = branchId && branchId !== 'required' ? branchId : (user.system_role === 'STAFF' ? user.branch_id : branchId)
   const roles = useQuery({ queryKey: ['roles', 'staff-picker'], queryFn: () => listResource('roles', {}, 1, 100) })
   const people = useStaffCatalog({ enabled: Boolean(effectiveBranch) && effectiveBranch !== 'required' })
   const available = useMemo(() => (people.data || []).filter(staff => Number(staff.branch_id) === Number(effectiveBranch)), [people.data, effectiveBranch])

@@ -57,7 +57,7 @@ export const getAppointmentQueue = (kind, filters = {}, page = 1) => request(`/a
 export const executeTreatment = body => request('/api/treatments/execute', { method: 'POST', body })
 export const updateGroupedTreatmentExecution = (id, body) => request(`/api/treatments/execute/${encodeURIComponent(id)}`, { method: 'PUT', body })
 export const closeTreatment = (id, body) => request(`/api/treatments/${encodeURIComponent(id)}/close`, { method: 'POST', body })
-export const assignTreatmentStaffs = (id, staffs) => request(`/api/treatments/execute/${id}/staffs`, { method: 'PUT', body: { staffs } })
+export const assignTreatmentStaffs = (id, staffs, invoiceId) => request(`/api/treatments/execute/${id}/staffs`, { method: 'PUT', body: { staffs, ...(invoiceId ? { invoice_id: invoiceId } : {}) } })
 export const undoTreatmentExecution = id => request(`/api/treatments/execute/${id}`, { method: 'DELETE' })
 export const updateTreatmentHistoryNote = (id, note) => request(`/api/treatments/execute/${encodeURIComponent(id)}/note`, { method: 'PUT', body: { note } })
 export const signTreatmentHistory = (id, customer_signature_svg) => request(`/api/treatments/execute/${encodeURIComponent(id)}/sign`, { method: 'POST', body: { customer_signature_svg } })

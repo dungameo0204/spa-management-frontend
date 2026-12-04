@@ -33,13 +33,13 @@ it('converts a complete Vietnamese date to its ISO API value without losing the 
   expect(onChange).toHaveBeenLastCalledWith('2026-09-15')
 })
 
-it('keeps the fixed Vietnamese mask visible while numbers are typed one by one', () => {
-  const onChange = vi.fn()
+it('formats typed digits naturally across keyboards and IME without locking the cursor', async () => {
+  const onChange = vi.fn(), actor = userEvent.setup()
   render(<DateInput aria-label="Ngày sinh" birthDate value="" onChange={onChange} />)
   const input = screen.getByLabelText('Ngày sinh')
-  expect(input).toHaveValue('dd/mm/yyyy')
-  input.focus()
-  ;['2', '1', '0', '8', '1', '9', '9', '5'].forEach(key => fireEvent.keyDown(input, { key }))
+  expect(input).toHaveValue('')
+  expect(input).toHaveAttribute('placeholder', 'dd/mm/yyyy')
+  await actor.type(input, '21081995')
   expect(input).toHaveValue('21/08/1995')
   expect(onChange).toHaveBeenLastCalledWith('1995-08-21')
 })
@@ -57,12 +57,12 @@ it('accepts an ISO date from autofill while displaying the Vietnamese date', () 
   expect(onChange).toHaveBeenLastCalledWith('2026-10-27')
 })
 
-it('clears the entire optional date when all masked text is selected', async () => {
+it('clears the entire optional date cleanly', async () => {
   const onChange = vi.fn(), actor = userEvent.setup()
   render(<DateInput aria-label="Ngày sinh" birthDate value="1995-08-21" onChange={onChange} />)
   const input = screen.getByLabelText('Ngày sinh')
   await actor.clear(input)
-  expect(input).toHaveValue('dd/mm/yyyy')
+  expect(input).toHaveValue('')
   expect(onChange).toHaveBeenLastCalledWith('')
   expect(input.checkValidity()).toBe(true)
 })

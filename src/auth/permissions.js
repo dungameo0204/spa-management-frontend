@@ -7,7 +7,7 @@ export const permissions = {
   'products.manage': everyone, 'reports.view': managers, 'users.manage': managers,
   'treatments.create': managers, 'staffs.manage': everyone, 'customers.manage': everyone,
   'appointments.manage': everyone, 'invoices.manage': everyone, 'inventory.manage': everyone,
-  'expenses.manage': everyone, 'wallet.manage': everyone, 'debts.manage': everyone,
+  'imports.manage': managers, 'expenses.manage': managers, 'wallet.manage': everyone, 'debts.manage': everyone,
   'treatments.execute': everyone, 'bookings.view': everyone, 'bookings.manage': everyone, 'commissions.view': managers, 'consultants.view': managers,
 }
 export function canAccess(user, permission) { return Boolean(user && permissions[permission]?.includes(user.system_role)) }
@@ -16,7 +16,9 @@ export function canFollowUpTreatmentHistory(user, history) {
     (user?.system_role === 'STAFF' && user.branch_id != null && history.branch_id != null && Number(user.branch_id) === Number(history.branch_id))))
 }
 export function resolveBranch(user, selected) {
-  if (user?.system_role === 'STAFF') return { branchId: user.branch_id, locked: true }
+  if (selected === undefined || selected === null) {
+    return { branchId: user?.system_role === 'STAFF' && user.branch_id != null ? Number(user.branch_id) : null, locked: false }
+  }
   return { branchId: selected ? Number(selected) : null, locked: false }
 }
 // Only a hint; the backend uses its own clock and creation date to authorize writes.
@@ -25,10 +27,8 @@ export function canEditSameDay(record, now = new Date()) {
   const day = dateOnly(date)
   return Boolean(day && day === dateOnly(now))
 }
-export function canUndoTreatmentExecution(user, history, now = new Date()) {
+export function canUndoTreatmentExecution(user, history) {
   if (!history) return false
   if (user?.system_role === 'MANAGER') return true
-  if (user?.system_role !== 'STAFF' || user.branch_id == null || history.branch_id == null || Number(user.branch_id) !== Number(history.branch_id)) return false
-  const executionDay = dateOnly(history.execution_date)
-  return Boolean(executionDay && executionDay === dateOnly(now))
+  return Boolean(user?.system_role === 'STAFF' && user.branch_id != null && history.branch_id != null && Number(user.branch_id) === Number(history.branch_id))
 }

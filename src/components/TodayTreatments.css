@@ -1,16 +1,46 @@
 .today-treatments table { width:100%; border-collapse:separate; border-spacing:0; }
-.today-treatments .today-treatment-group td,
-.today-treatments .today-treatment-standalone td { background:var(--sage-light); padding-top:12px; padding-bottom:12px; }
-.today-treatments .today-treatment-group td,
-.today-treatments .today-treatment-standalone td {
-  border-top:2px solid var(--white);
-  background-clip:padding-box;
+.today-treatments .today-treatment-group td:not(.today-customer-cell),
+.today-treatments .today-treatment-standalone td:not(.today-customer-cell) {
+  background:color-mix(in srgb, var(--sage-light) 55%, var(--white));
+  padding-top:11px;
+  padding-bottom:11px;
+  border-top:1px solid color-mix(in srgb, var(--line) 85%, transparent);
+}
+.today-treatments .today-visit .today-customer-cell {
+  background:color-mix(in srgb, var(--sage-light) 28%, var(--white));
+  vertical-align:top;
+  padding:13px 12px;
+  border-left:3px solid color-mix(in srgb, var(--sage) 80%, transparent);
+  border-right:1px solid var(--line);
+  border-top:1px solid var(--line);
+  font-weight:700;
+  color:var(--ink);
+}
+.today-treatments .today-customer-identity {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:5px;
+}
+.today-treatments .today-customer-cards-pill {
+  display:inline-flex;
+  align-items:center;
+  padding:2px 7px;
+  border-radius:999px;
+  font-size:10.5px;
+  font-weight:700;
+  color:var(--sage);
+  background:var(--sage-light);
+  border:1px solid color-mix(in srgb, var(--sage) 22%, var(--line));
+}
+.today-treatments .today-visit + .today-visit > tr:first-child > td {
+  border-top:8px solid var(--cream);
   box-shadow:inset 0 1px 0 var(--line);
 }
-.today-treatments .today-treatment-group td:first-child,
-.today-treatments .today-treatment-standalone td:first-child { border-left:3px solid var(--sage); }
-.today-treatments .today-treatment-child td:first-child { border-left:3px solid var(--line); }
-.today-treatments .today-treatment-standalone td[data-label="Khách hàng"],
+.today-treatments .today-visit > tr:last-child > td,
+.today-treatments .today-visit .today-customer-cell {
+  border-bottom:1px solid var(--line);
+}
 .today-treatments .today-treatment-standalone td[data-label="Dịch vụ"] { font-weight:700; }
 .today-treatments .today-group-heading { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; }
 .today-treatments .today-group-heading small { color:var(--muted); font-size:11px; font-weight:400; white-space:nowrap; flex-shrink:0; }

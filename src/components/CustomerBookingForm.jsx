@@ -24,11 +24,10 @@ function buildInitialCustomer(booking) {
 }
 
 export default function CustomerBookingForm({ booking, branchId, user, pending, onSave, onCancel }) {
-  const manager = user.system_role === 'MANAGER'
   const initial = useRef({
     customer_type: booking?.customer_type || 'NEW', customer_id: booking?.customer_id || '',
     customer_name: booking?.customer_name || '', customer_phone: booking?.customer_phone || '',
-    branch_id: booking?.branch_id || (manager ? branchId : user.branch_id) || '', product_id: booking?.product_id || '',
+    branch_id: booking?.branch_id || branchId || user.branch_id || '', product_id: booking?.product_id || '',
     arrival_date: dateOnly(booking?.arrival_date) || defaultBookingArrivalDate(), arrival_time: booking?.arrival_time?.slice(0, 5) || '',
     note: booking?.note || '', promotion_note: booking?.promotion_note || '', consultation_total: String(Math.round(Number(booking?.consultation_total || 0))), status: booking?.status || 'PENDING',
   })
@@ -39,7 +38,7 @@ export default function CustomerBookingForm({ booking, branchId, user, pending, 
   const ref = useRef(null)
   const isDirty = JSON.stringify(form) !== JSON.stringify(initial.current) || (form.customer_type === 'NEW' && JSON.stringify(customerForm) !== JSON.stringify(initialCustomer.current))
   const guard = useDraftGuard(ref, isDirty, pending)
-  const branches = useBranchCatalog({ enabled: manager })
+  const branches = useBranchCatalog()
   const set = (key, value) => setForm(current => ({ ...current, [key]: value }))
   function updateCustomerField(key, value) {
     setCustomerForm(current => ({ ...current, [key]: value }))
@@ -58,7 +57,7 @@ export default function CustomerBookingForm({ booking, branchId, user, pending, 
         delete prepared.phone_number
         if (Object.keys(prepared).length) customerProfile = prepared
       }
-      onSave(bookingPayload({ ...form, branch_id: manager ? form.branch_id : user.branch_id }, customerProfile))
+      onSave(bookingPayload({ ...form, branch_id: form.branch_id || user.branch_id }, customerProfile))
     } catch (err) { setError(err.message) }
   }
   return <><form ref={ref} className="booking-editor" onSubmit={submit}>
@@ -77,7 +76,7 @@ export default function CustomerBookingForm({ booking, branchId, user, pending, 
     <fieldset disabled={pending}>
       <legend>2. Lịch hẹn và dịch vụ</legend>
       <div className="booking-form-grid"><label className="field"><span>Ngày đến</span><DateInput aria-label="Ngày đến" required value={form.arrival_date} onChange={value => set('arrival_date', value)} /></label><label className="field booking-time-field"><span className="booking-label-desktop">Giờ đến (không bắt buộc)</span><span className="booking-label-phone" aria-hidden="true">Giờ đến</span><MobileSelect aria-label="Giờ đến (không bắt buộc)" value={form.arrival_time} onChange={event => set('arrival_time', event.target.value)}><option value="">Chưa chọn giờ</option>{form.arrival_time && !arrivalTimeSlots.includes(form.arrival_time) && <option value={form.arrival_time}>{form.arrival_time} (giờ đã lưu)</option>}{arrivalTimeSlots.map(time => <option key={time} value={time}>{time}</option>)}</MobileSelect></label></div>
-      {manager ? <div className="booking-form-branch-service"><label className="field"><span className="booking-label-desktop">Chi nhánh tiếp nhận</span><span className="booking-label-phone" aria-hidden="true">Cơ sở</span><select aria-label="Chi nhánh tiếp nhận" required value={form.branch_id} onChange={event => set('branch_id', event.target.value)}><option value="">Chọn chi nhánh</option>{branches.data?.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label><SearchPicker resource="products" label="Dịch vụ quan tâm" value={form.product_id} initialLabel={productLabel} onChange={item => { set('product_id', item?.id || ''); setProductLabel(item?.name || '') }} /></div> : <><p className="small-muted">Chi nhánh tiếp nhận: {booking?.branch_name || `Cơ sở #${user.branch_id}`} (theo tài khoản)</p><SearchPicker resource="products" label="Dịch vụ quan tâm" value={form.product_id} initialLabel={productLabel} onChange={item => { set('product_id', item?.id || ''); setProductLabel(item?.name || '') }} /></>}
+      <div className="booking-form-branch-service"><label className="field"><span className="booking-label-desktop">Chi nhánh tiếp nhận</span><span className="booking-label-phone" aria-hidden="true">Cơ sở</span><select aria-label="Chi nhánh tiếp nhận" required value={form.branch_id} onChange={event => set('branch_id', event.target.value)}><option value="">Chọn chi nhánh</option>{branches.data?.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label><SearchPicker resource="products" label="Dịch vụ quan tâm" value={form.product_id} initialLabel={productLabel} onChange={item => { set('product_id', item?.id || ''); setProductLabel(item?.name || '') }} /></div>
       {branches.isError && <p role="alert" className="form-alert">{branches.error.message} <button type="button" onClick={() => branches.refetch()}>Thử lại</button></p>}
     </fieldset>
     <fieldset disabled={pending}><legend>3. Thông tin tư vấn</legend>

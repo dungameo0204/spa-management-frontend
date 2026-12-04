@@ -23,7 +23,6 @@ const pageSize = 20
 
 export default function CustomerBookingsPage() {
   const { user } = useAuth(), { branchId } = useBranch(), client = useQueryClient()
-  const manager = user.system_role === 'MANAGER'
   const [filters, setFilters] = useState(defaultBookingFilters), [debouncedSearch, setDebouncedSearch] = useState(filters.search), [productLabel, setProductLabel] = useState('')
   const [paging, setPaging] = useState({ key: '', page: 1 })
   const [drawer, setDrawer] = useState(null), [removing, setRemoving] = useState(null), [message, setMessage] = useState(''), [messageType, setMessageType] = useState('success')
@@ -35,7 +34,7 @@ export default function CustomerBookingsPage() {
   const page = paging.key === key ? paging.page : 1
   const query = useQuery({ queryKey: ['customer-bookings', queryFilters, branchId], queryFn: ({ signal }) => listCustomerBookings({ ...queryFilters, branchId }, signal), enabled: !filterError, placeholderData: keepPreviousData })
   const detail = useQuery({ queryKey: ['customer-booking', drawer?.id], queryFn: ({ signal }) => getCustomerBooking(drawer.id, signal), enabled: Boolean(drawer?.id), staleTime: 0 })
-  const writable = booking => canAccess(user, 'bookings.manage') && (manager || Number(booking.branch_id) === Number(user.branch_id))
+  const writable = () => canAccess(user, 'bookings.manage')
   const mutation = useMutation({
     mutationFn: ({ action, id, body }) => action === 'delete' ? deleteCustomerBooking(id) : id ? updateCustomerBooking(id, body) : createCustomerBooking(body),
     onSuccess: async () => {

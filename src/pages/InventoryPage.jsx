@@ -13,8 +13,7 @@ import RefreshButton from '../components/RefreshButton'
 export default function InventoryPage() {
   const { user } = useAuth()
   const { branchId } = useBranch()
-  const manager = user?.system_role === 'MANAGER'
-  const branches = useBranchCatalog({ enabled: manager })
+  const branches = useBranchCatalog()
   const [page, setPage] = useState(1), [search, setSearch] = useState('')
   const products = useQuery({ queryKey: ['inventory', page, search, branchId], queryFn: () => listResource('products', { is_product: 1, search }, page), placeholderData: keepPreviousData })
   const rows = inventoryExportRows(products.data?.data || [], branchId, branches.data || [], user?.branch_name || '')
