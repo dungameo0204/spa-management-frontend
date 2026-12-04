@@ -20,8 +20,8 @@ async function setup(page, { role = 'MANAGER', branch = '' } = {}) {
       const id = Number(path.split('/')[4])
       return route.fulfill({ json: { data: { invoiceId: id, remainingDebtAmount: id === 12 ? 950000 : 100000 } } })
     }
-    if (path === '/api/customer-wallet-logs/7') return route.fulfill({ json: { data: { id: 7, customer_id: 1, customer_name: 'Khách A', branch_id: 2, paid_amount: 950000 } } })
-    if (path === '/api/customer-wallet-logs') return route.fulfill({ json: { data: [{ id: 7, customer_name: 'Khách A', branch_id: 2, paid_amount: 950000 }], total: 1 } })
+    if (path === '/api/customer-wallet-logs/7') return route.fulfill({ json: { data: { id: 7, customer_id: 1, customer_name: 'Khách A', branch_id: 2, paid_amount: 950000, payment_method: 'CASH', created_at: '2026-11-10T08:00:00+07:00' } } })
+    if (path === '/api/customer-wallet-logs') return route.fulfill({ json: { data: [{ id: 7, customer_name: 'Khách A', branch_id: 2, paid_amount: 950000, payment_method: 'CASH', created_at: '2026-11-10T08:00:00+07:00' }], total: 1 } })
     return route.fulfill({ json: { data: [], total: 0 } })
   })
   return writes
@@ -105,15 +105,19 @@ test('STAFF nạp ví không hiển thị và không gửi cơ sở', async ({ p
   expect(writes[0].body).not.toHaveProperty('branch_id')
 })
 
-test('MANAGER sửa nạp ví không gửi lại cơ sở theo bộ lọc', async ({ page }) => {
+test('MANAGER sửa nạp ví hiển thị cơ sở của phiếu (không theo bộ lọc) và ngày giao dịch', async ({ page }) => {
   const writes = await setup(page, { branch: '1' })
   await page.goto('/wallet')
   await page.getByRole('row', { name: /Khách A/ }).click()
   await page.getByRole('button', { name: 'Chỉnh sửa' }).click()
-  await expect(page.getByRole('combobox', { name: 'Cơ sở nạp ví' })).toHaveCount(0)
+  const picker = page.getByRole('combobox', { name: 'Cơ sở nạp ví', exact: true })
+  await expect(picker).toHaveValue('2')
+  const dateInput = page.getByLabel('Ngày giao dịch')
+  await expect(dateInput).toHaveValue('2026-11-10')
   await page.getByRole('textbox', { name: 'Tiền khách nạp' }).fill('900000')
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click()
   await expect.poll(() => writes.length).toBe(1)
   expect(writes[0].path).toBe('/api/customer-wallet-logs/7')
-  expect(writes[0].body).not.toHaveProperty('branch_id')
+  expect(writes[0].body.branch_id).toBe(2)
+  expect(writes[0].body).not.toHaveProperty('created_at')
 })

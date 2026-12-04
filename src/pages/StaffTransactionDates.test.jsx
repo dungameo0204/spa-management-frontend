@@ -71,3 +71,65 @@ for (const resource of ['expenses', 'imports']) {
     }
   }
 }
+
+for (const role of ['STAFF', 'MANAGER']) {
+  for (const editing of [false, true]) {
+    it(`wallet: ${role} ${editing ? 'sửa' : 'tạo'} phiếu với đúng trường cơ sở, ngày giao dịch và payload`, async () => {
+      auth.role = role
+      const record = {
+        id: 21,
+        customer_id: 7,
+        customer_name: 'Khách Ví',
+        branch_id: 3,
+        paid_amount: 500000,
+        bonus_amount: 50000,
+        payment_method: 'CASH',
+        note: 'Nạp ví kiểm thử',
+        created_at: '2026-09-10T08:30:00+07:00',
+      }
+      listResource.mockImplementation(async name => ({
+        data: name === 'wallet' ? [record] : name === 'branches' ? [{ id: 2, name: 'Cơ sở 2' }, { id: 3, name: 'Cơ sở 3' }] : name === 'customers' ? [{ id: 7, fullname: 'Khách Ví' }] : [],
+        totalPages: 1,
+        total: 1,
+        page: 1,
+        pageSize: 20,
+      }))
+      getResource.mockResolvedValue(record)
+      const actor = userEvent.setup()
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      render(<QueryClientProvider client={client}><MemoryRouter><TransactionPage resource="wallet" /></MemoryRouter></QueryClientProvider>)
+      if (editing) {
+        await actor.click(await screen.findByText('Khách Ví'))
+        await waitFor(() => expect(getResource).toHaveBeenCalledWith('wallet', 21))
+        await actor.click(await screen.findByRole('button', { name: 'Chỉnh sửa', exact: true }))
+      } else {
+        await actor.click(screen.getByRole('button', { name: 'Thêm mới' }))
+        await actor.click(screen.getByRole('combobox', { name: 'Tìm khách hàng' }))
+        await actor.click(await screen.findByRole('option', { name: 'Khách Ví' }))
+        await actor.type(screen.getByLabelText('Tiền khách nạp'), '500000')
+      }
+      if (role === 'STAFF') {
+        expect(screen.queryByLabelText('Cơ sở nạp ví')).not.toBeInTheDocument()
+        expect(screen.queryByLabelText('Ngày giao dịch')).not.toBeInTheDocument()
+      } else {
+        const branchSelect = screen.getByLabelText('Cơ sở nạp ví')
+        const dateInput = screen.getByLabelText('Ngày giao dịch')
+        expect(branchSelect).toHaveValue(editing ? '3' : '2')
+        expect(dateInput).toHaveValue(editing ? '2026-09-10' : '')
+        await actor.selectOptions(branchSelect, '2')
+        fireEvent.change(dateInput, { target: { value: '2026-09-12' } })
+      }
+      await actor.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+      const save = editing ? updateResource : createResource
+      await waitFor(() => expect(save).toHaveBeenCalled())
+      const payload = save.mock.calls[0][editing ? 2 : 1]
+      if (role === 'STAFF') {
+        expect(payload).not.toHaveProperty('branch_id')
+        expect(payload).not.toHaveProperty('created_at')
+      } else {
+        expect(payload.branch_id).toBe(2)
+        expect(payload.created_at).toBe('2026-09-12')
+      }
+    })
+  }
+}
