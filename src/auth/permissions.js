@@ -7,7 +7,7 @@ export const permissions = {
   'products.manage': everyone, 'reports.view': managers, 'users.manage': managers,
   'treatments.create': managers, 'staffs.manage': everyone, 'customers.manage': everyone,
   'appointments.manage': everyone, 'invoices.manage': everyone, 'inventory.manage': everyone,
-  'imports.manage': managers, 'expenses.manage': managers, 'wallet.manage': everyone, 'debts.manage': everyone,
+  'imports.manage': managers, 'expenses.manage': everyone, 'wallet.manage': everyone, 'debts.manage': everyone,
   'treatments.execute': everyone, 'bookings.view': everyone, 'bookings.manage': everyone, 'commissions.view': managers, 'consultants.view': managers,
 }
 export function canAccess(user, permission) { return Boolean(user && permissions[permission]?.includes(user.system_role)) }

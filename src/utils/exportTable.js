@@ -1,14 +1,14 @@
 const safeCell = value => typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
 
-export async function createTableWorkbook({ title, context, columns, rows, totals }) {
+export async function createTableWorkbook({ title, context, columns, rows, totals, mergeColumns }) {
   const ExcelJS = (await import('exceljs')).default
   const book = new ExcelJS.Workbook()
   book.creator = 'ROSA'
-  addTableSheet(book, { title, context, columns, rows, totals })
+  addTableSheet(book, { title, context, columns, rows, totals, mergeColumns })
   return book
 }
 
-export function addTableSheet(book, { title, context, columns, rows, totals }) {
+export function addTableSheet(book, { title, context, columns, rows, totals, mergeColumns }) {
   const sheet = book.addWorksheet(title)
   sheet.addRow([title])
   sheet.addRow(context.map(safeCell))
@@ -23,9 +23,52 @@ export function addTableSheet(book, { title, context, columns, rows, totals }) {
   sheet.getRow(1).font = { bold: true, size: 16, color: { argb: 'FF315E50' } }
   sheet.getRow(4).font = { bold: true, color: { argb: 'FFFFFFFF' } }
   sheet.getRow(4).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF315E50' } }
-  if (totals) sheet.lastRow.font = { bold: true }
+
+  if (Array.isArray(mergeColumns) && mergeColumns.length && rows.length) {
+    const groups = []
+    rows.forEach((row, index) => {
+      const sheetRow = 5 + index
+      const groupId = row._groupIndex ?? index
+      const last = groups[groups.length - 1]
+      if (last && last.groupId === groupId) last.endRow = sheetRow
+      else groups.push({ groupId, startRow: sheetRow, endRow: sheetRow })
+    })
+    const thinInner = { style: 'thin', color: { argb: 'FFD9E2EC' } }
+    const groupEdge = { style: 'medium', color: { argb: 'FF94A3B8' } }
+    groups.forEach((group, groupOrder) => {
+      const fillArgb = groupOrder % 2 === 1 ? 'FFEAF4FA' : 'FFFFFFFF'
+      for (let r = group.startRow; r <= group.endRow; r += 1) {
+        const excelRow = sheet.getRow(r)
+        for (let c = 1; c <= columns.length; c += 1) {
+          const cell = excelRow.getCell(c)
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } }
+          cell.alignment = { ...(cell.alignment || {}), vertical: 'middle', wrapText: true }
+          cell.border = {
+            top: r === group.startRow ? groupEdge : thinInner,
+            bottom: r === group.endRow ? groupEdge : thinInner,
+            left: thinInner,
+            right: thinInner,
+          }
+        }
+      }
+      if (group.endRow > group.startRow) {
+        mergeColumns.forEach(colIndex => {
+          sheet.mergeCells(group.startRow, colIndex, group.endRow, colIndex)
+        })
+      }
+    })
+  }
+
+  if (totals) {
+    sheet.lastRow.font = { bold: true }
+    if (Array.isArray(mergeColumns) && mergeColumns.length) {
+      sheet.lastRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2ECE9' } }
+    }
+  }
   sheet.views = [{ state: 'frozen', ySplit: 4 }]
-  sheet.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + rows.length, column: columns.length } }
+  if (!Array.isArray(mergeColumns) || !mergeColumns.length) {
+    sheet.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + rows.length, column: columns.length } }
+  }
   return sheet
 }
 

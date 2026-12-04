@@ -36,7 +36,15 @@ export const directoryExports = {
   },
   expenses: {
     title: 'Phiếu chi', filename: 'phieu-chi',
-    columns: [text('note', 'Nội dung'), number('amount', 'Số tiền', true), date('expense_date', 'Ngày chi'), text('branch_name', 'Chi nhánh')],
+    mergeColumns: [1, 2, 3, 6],
+    columns: [
+      text('branch_name', 'Chi nhánh'),
+      date('expense_date', 'Ngày chi'),
+      text('note', 'Ghi chú'),
+      text('item_expense_type', 'Nội dung khoản chi'),
+      number('item_amount', 'Số tiền khoản chi', true),
+      number('amount', 'Tổng số tiền', true),
+    ],
   },
   imports: {
     title: 'Nhập kho', filename: 'nhap-kho',
@@ -143,8 +151,29 @@ export function inventoryExportRows(products, branchId, branches = [], fallbackB
   })
 }
 
+export function expenseExportRows(vouchers = []) {
+  return (vouchers || []).flatMap((voucher, voucherIndex) => {
+    const items = Array.isArray(voucher.items) && voucher.items.length
+      ? voucher.items
+      : [{ expense_type: voucher.expense_type || '', amount: voucher.amount }]
+    return items.map((item, itemIndex) => ({
+      ...voucher,
+      _groupIndex: voucherIndex,
+      _itemIndex: itemIndex,
+      item_expense_type: item.expense_type ?? '',
+      item_amount: item.amount ?? null,
+    }))
+  })
+}
+
 export function directoryExportOptions(resource, rows, context = []) {
-  const { title, columns } = directoryExports[resource]
+  const { title, columns, mergeColumns } = directoryExports[resource]
+  if (resource === 'expenses') {
+    const expanded = expenseExportRows(rows)
+    const grandTotal = (rows || []).reduce((sum, row) => sum + Number(row.amount || 0), 0)
+    const totals = (rows || []).length ? ['Tổng cộng', '', '', '', null, grandTotal] : undefined
+    return { title, columns, rows: expanded, mergeColumns, totals, context: ['Ngày xuất', today(), ...context] }
+  }
   return { title, columns, rows, context: ['Ngày xuất', today(), ...context] }
 }
 
