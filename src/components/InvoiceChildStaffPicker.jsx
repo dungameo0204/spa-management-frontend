@@ -41,14 +41,17 @@ export default function InvoiceChildStaffPicker({ name, selected = [], branchId,
   const groups = (roles.data?.data || []).map(role => ({ ...role, people: available.filter(person => Number(person.role_id) === Number(role.id)) })).filter(role => role.people.length)
   const other = available.filter(person => !groups.some(role => Number(role.id) === Number(person.role_id)))
   if (other.length) groups.push({ id: 'other', name: 'Chức vụ khác', people: other })
-  const summary = selected.map(entry => {
+  const entries = selected.map(entry => {
     const person = available.find(person => Number(person.id) === Number(entry.staff_id)) || (people.data || []).find(person => Number(person.id) === Number(entry.staff_id))
     const role = groups.find(role => role.people.includes(person))
     const roleName = (role?.name || '').replace(/^bác sĩ/i, 'BS').replace(/^kỹ thuật viên/i, 'KTV')
-    return person ? `${roleName} ${person.fullname}`.trim() : (entry.staff_name || 'Nhân viên đã xóa')
-  }).join(' · ')
+    const deleted = Boolean(entry.staff_deleted_at) || (!person && Boolean(people.data) && !people.isPending)
+    const label = person ? `${roleName} ${person.fullname}`.trim() : deleted ? (entry.staff_name ? `${entry.staff_name} (đã xóa)` : 'Nhân viên đã xóa') : (entry.staff_name || 'Đang tải...')
+    return { key: entry.staff_id, label, deleted }
+  })
+  const summary = entries.map(item => item.label).join(' · ')
   const error = roles.error || people.error
-  return <><button type="button" className={`invoice-child-staff${selected.length ? ' has-value' : ''}${className ? ` ${className}` : ''}`} aria-label={`Nhân viên làm ${name}`} aria-haspopup="dialog" title={disabled ? 'Chỉ gán nhân viên cho một dịch vụ con trong mỗi buổi' : summary || 'Chọn nhân viên theo chức vụ'} disabled={disabled} onClick={() => setOpen(true)}><Users size={13} /><span>{summary || 'Chọn nhân viên'}</span>{selected.length > 0 && <span className="invoice-staff-count">{selected.length}</span>}</button>
+  return <><button type="button" className={`invoice-child-staff${selected.length ? ' has-value' : ''}${className ? ` ${className}` : ''}`} aria-label={`Nhân viên làm ${name}`} aria-haspopup="dialog" title={disabled ? 'Chỉ gán nhân viên cho một dịch vụ con trong mỗi buổi' : summary || 'Chọn nhân viên theo chức vụ'} disabled={disabled} onClick={() => setOpen(true)}><Users size={13} /><span>{entries.length ? entries.map((item, idx) => <span key={item.key} className={item.deleted ? 'is-deleted-staff' : undefined}>{idx > 0 ? ' · ' : ''}{item.label}</span>) : 'Chọn nhân viên'}</span>{selected.length > 0 && <span className="invoice-staff-count">{selected.length}</span>}</button>
     {open && createPortal(<StaffDialog name={name} groups={groups} allPeople={people.data || []} selected={selected} branch={branch} loading={roles.isPending || people.isPending} error={error} onRetry={() => { roles.refetch(); people.refetch() }} onClose={() => setOpen(false)} onSave={value => { onChange(value); setOpen(false) }} />, document.body)}
   </>
 }
@@ -70,8 +73,9 @@ function StaffDialog({ name, groups, allPeople = [], selected, branch, loading, 
       <div className="invoice-staff-filters"><label className="invoice-staff-search"><Search size={16} aria-hidden="true" /><input type="search" aria-label="Tìm nhân viên" placeholder="Tìm tên nhân viên (có hoặc không dấu)…" value={search} onChange={event => setSearch(event.target.value)} /></label><label className="invoice-staff-role"><span>Chức vụ</span><select aria-label="Lọc chức vụ" value={roleId} onChange={event => setRoleId(event.target.value)}><option value="">Tất cả chức vụ</option>{groups.map(role => <option key={role.id} value={role.id}>{role.name} ({role.people.length})</option>)}</select></label></div>
       <div className="invoice-staff-selected" aria-label="Nhân viên đã chọn">{draft.length ? draft.map(entry => {
         const person = groups.flatMap(role => role.people).find(person => Number(person.id) === Number(entry.staff_id)) || allPeople.find(person => Number(person.id) === Number(entry.staff_id))
-        const label = person?.fullname || entry.staff_name || 'Nhân viên đã xóa'
-        return <button type="button" key={entry.staff_id} aria-label={`Bỏ chọn ${label}`} onClick={() => remove(entry.staff_id)}>{label}<X size={12} aria-hidden="true" /></button>
+        const deleted = Boolean(entry.staff_deleted_at) || (!person && !loading)
+        const label = person?.fullname || (deleted ? (entry.staff_name ? `${entry.staff_name} (đã xóa)` : 'Nhân viên đã xóa') : (entry.staff_name || 'Đang tải...'))
+        return <button type="button" key={entry.staff_id} className={deleted ? 'is-deleted-staff' : undefined} aria-label={`Bỏ chọn ${label}`} onClick={() => remove(entry.staff_id)}>{label}<X size={12} aria-hidden="true" /></button>
       }) : <span>Chưa chọn nhân viên</span>}</div>
       {branch && !loading && !error && <p className="invoice-staff-results" role="status">Hiển thị {shown}/{total} nhân viên{(search || roleId) && <button type="button" onClick={() => { setSearch(''); setRoleId('') }}>Xóa bộ lọc</button>}</p>}
     </div>

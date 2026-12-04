@@ -73,29 +73,32 @@ it('exports both active and completed treatment cards, preserving execution-filt
 })
 
 it('defines numeric VND cells for transactional, invoice and consultant exports', () => {
-  for (const resource of ['debts', 'wallet', 'expenses', 'imports', 'invoices', 'consultants', 'customer-bookings']) {
+  for (const resource of ['debts', 'wallet', 'expenses', 'imports', 'invoices', 'consultants']) {
     const moneyColumns = directoryExportOptions(resource, []).columns.filter(column => column.money)
     expect(moneyColumns.length).toBeGreaterThan(0)
     expect(moneyColumns.every(column => column.money)).toBe(true)
   }
 })
 
-it('exports all customer booking fields into separate columns', () => {
-  const options = directoryExportOptions('customer-bookings', [])
+it('exports customer bookings into 4 compact mobile-friendly columns with merged metadata', async () => {
   const row = {
     id: 15, customer_type: 'EXISTING', registered_customer_name: 'Lan', registered_customer_phone: '0901234567',
     arrival_date: '2026-11-22', arrival_time: '09:30:00', branch_name: 'ROSA CLINIC', product_name: 'Chăm sóc da',
     has_arrived: 1, consultation_total: '1500000', promotion_note: 'Ưu đãi tháng 11', note: 'Khách yêu cầu phòng riêng',
     created_at: '2026-11-20',
   }
-  expect(options.columns.map(col => col.label)).toEqual([
-    'Loại khách', 'Khách hàng', 'Số điện thoại', 'Ngày đến', 'Giờ đến',
-    'Chi nhánh', 'Dịch vụ quan tâm', 'Trạng thái đến', 'Giá trị tư vấn',
-    'Nhu cầu / ưu đãi', 'Ghi chú cho nhân viên', 'Ngày tạo',
-  ])
+  const options = directoryExportOptions('customer-bookings', [row], ['Tìm kiếm', 'Tất cả', 'Từ ngày', '2026-11-22'])
+  expect(options.compact).toBe(true)
+  expect(options.columns.map(col => col.label)).toEqual(['Lịch hẹn', 'Khách hàng', 'Dịch vụ & Tư vấn', 'Ghi chú'])
   expect(options.columns.map(col => col.value(row))).toEqual([
-    'Khách cũ', 'Lan', '0901234567', '22/11/2026', '09:30',
-    'ROSA CLINIC', 'Chăm sóc da', 'Đã đến', 1500000,
-    'Ưu đãi tháng 11', 'Khách yêu cầu phòng riêng', '20/11/2026',
+    '09:30 · 22/11/2026\nROSA CLINIC\nĐã đến',
+    'Lan\n0901234567\nKhách cũ',
+    'Chăm sóc da\nTư vấn: 1.500.000\u00a0₫',
+    'Ưu đãi: Ưu đãi tháng 11\nGhi chú: Khách yêu cầu phòng riêng\nTạo: 20/11/2026',
   ])
+  const book = await createTableWorkbook(options)
+  const sheet = book.worksheets[0]
+  expect(sheet.columnCount).toBe(4)
+  expect(sheet.getCell('A5').alignment.wrapText).toBe(true)
+  expect(sheet.pageSetup.fitToWidth).toBe(1)
 })

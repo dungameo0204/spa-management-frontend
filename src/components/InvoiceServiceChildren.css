@@ -7,11 +7,15 @@
 .invoice-drawer .invoice-service-children input[type=checkbox] { flex:none; width:15px; height:15px; min-height:0; margin:0; padding:0; accent-color:var(--sage); }
 .invoice-drawer .invoice-service-children .invoice-child-count { box-sizing:border-box; width:50px; height:32px; min-height:32px; padding:2px 6px; border:1px solid var(--line); border-radius:6px; font-size:12px; line-height:18px; }
 .invoice-child-count-placeholder { text-align:center; color:var(--muted); }
-.invoice-child-staff { display:inline-flex; align-items:center; gap:5px; min-width:0; max-width:100%; height:28px; min-height:28px; padding:3px 7px; border:1px solid var(--line); border-radius:6px; background:var(--white); color:var(--muted); font-size:11px; text-align:left; }
+.invoice-child-staff { display:inline-flex; align-items:center; gap:5px; min-width:0; max-width:100%; height:28px; min-height:28px; padding:3px 7px; border:1px solid var(--line); border-radius:6px; background:var(--white); color:var(--muted); font-size:11px; line-height:1.4; text-align:left; }
 .invoice-child-staff svg { flex:none; }
 .invoice-drawer .invoice-service-children .invoice-child-staff { box-sizing:border-box; max-width:160px; }
-.invoice-child-staff>span:first-of-type { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.invoice-child-staff>span:first-of-type { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.45; padding:1px 0; }
 .invoice-child-staff.has-value { background:var(--sage-light); color:var(--sage); border-color:var(--sage); }
+.invoice-child-staff .is-deleted-staff { color:#c62828; font-weight:600; }
+.invoice-staff-selected button.is-deleted-staff { color:#c62828; border-color:#f5c2c7; background:#fff5f5; font-weight:600; }
+[data-theme=dark] .invoice-child-staff .is-deleted-staff { color:#ff8a80; }
+[data-theme=dark] .invoice-staff-selected button.is-deleted-staff { color:#ff8a80; border-color:#7f2b2b; background:#3b1e21; }
 .invoice-child-staff:disabled { cursor:not-allowed; opacity:.45; background:var(--cream); color:var(--muted); }
 .invoice-staff-count { margin-left:auto; border-radius:10px; padding:0 5px; background:var(--white); font-size:10px; }
 .invoice-staff-overlay { position:fixed; inset:0; z-index:120; display:grid; place-items:center; padding:16px; background:rgba(25,41,49,.48); backdrop-filter:blur(2px); }

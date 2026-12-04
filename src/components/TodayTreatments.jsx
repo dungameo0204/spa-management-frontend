@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBranch } from './AppShell'
 import { useAuth } from '../auth/AuthProvider'
@@ -23,8 +23,13 @@ export default function TodayTreatments() {
   const branchId = manager ? selectedBranchId : user.branch_id
   const [viewDate, setViewDate] = useState(today)
   const [sessionEditor, setSessionEditor] = useState(null)
-  const [page, setPage] = useState(1), [undo, setUndo] = useState(null)
+  const [page, setPage] = useState(1), [undo, setUndo] = useState(null), [multiStaffWarn, setMultiStaffWarn] = useState(null)
   const [message, setMessage] = useState(''), [messageType, setMessageType] = useState('success')
+  useEffect(() => {
+    if (!message || messageType !== 'success') return
+    const timer = setTimeout(() => setMessage(''), 4500)
+    return () => clearTimeout(timer)
+  }, [message, messageType])
   const todayDate = today(), viewingToday = viewDate === todayDate
   const query = useQuery({ queryKey: ['dashboard-treatments', viewDate, branchId], queryFn: async () => {
     const executionFilters = { executionStartDate: viewDate, executionEndDate: viewDate }
@@ -96,7 +101,7 @@ export default function TodayTreatments() {
   }
   const mutation = useMutation({
     mutationFn: async ({ card, historyId, assigned = [], branch, execution_date, parentHistory, history, groupChildren }) => {
-      if (historyId && Array.isArray(parentHistory?.children)) return updateGroupedTreatmentExecution(parentHistory.id, { treatment_id: parentHistory.treatment_id, children: parentHistory.children.map(child => ({ treatment_id: child.treatment_id, staffs: Number(child.id) === Number(history.id) ? assigned : assigned.length ? [] : child.staffs || [] })) })
+      if (historyId && Array.isArray(parentHistory?.children)) return updateGroupedTreatmentExecution(parentHistory.id, { treatment_id: parentHistory.treatment_id, children: parentHistory.children.map(child => ({ treatment_id: child.treatment_id, staffs: Number(child.id) === Number(history.id) ? assigned : child.staffs || [] })) })
       if (historyId) return assignTreatmentStaffs(historyId, assigned)
       if (groupChildren && Array.isArray(parentHistory?.children)) {
         const existingChildren = parentHistory.children
@@ -179,7 +184,7 @@ export default function TodayTreatments() {
                       <td data-label="Dịch vụ"><span className={child ? 'today-child-service' : undefined}>{card.product_name}</span></td>
                       <td data-label="Đã làm hôm nay"><input type="checkbox" aria-label={`Đã làm ${card.customer_name} - ${card.product_name}${suffix}`} checked={Boolean(history)} disabled={(Boolean(history) && !canUndo) || (!history && !canExecuteCard(card)) || mutation.isPending || undoMutation.isPending} onChange={event => history ? (!event.target.checked && canUndo && setUndo(child && parentHistory ? { parentHistory, childHistory: history } : (parentHistory || history).id)) : record(groupRoot || card, parentHistory, groupRoot ? card : null)} /></td>
                       <td data-label="Nhân viên thực hiện">
-                        {history ? <InvoiceChildStaffPicker name={card.product_name} selected={(history.staffs || []).map(staff => ({ staff_id: Number(staff.staff_id) }))} disabled={Boolean(child && !(history.staffs?.length) && parentHistory?.children?.some(entry => Number(entry.id) !== Number(history.id) && entry.staffs?.length))} onChange={assigned => mutation.mutate({ card, historyId: history.id, assigned, parentHistory, history })} branchId={history.branch_id || parentHistory?.branch_id || branchId || 'required'} className="today-staff-picker" /> : 'Chưa thực hiện'}
+                        {history ? <InvoiceChildStaffPicker name={card.product_name} selected={(history.staffs || []).map(staff => ({ staff_id: Number(staff.staff_id), staff_name: staff.staff_name, staff_deleted_at: staff.staff_deleted_at }))} onChange={assigned => { const otherAssigned = child ? (parentHistory?.children || []).filter(entry => Number(entry.id) !== Number(history.id) && entry.staffs?.length).length : 0; if (child && assigned.length > 0 && otherAssigned > 0 && !(history.staffs?.length)) { setMultiStaffWarn({ parentName: groupRoot?.product_name || 'liệu trình nhóm', count: otherAssigned + 1, apply: () => mutation.mutate({ card, historyId: history.id, assigned, parentHistory, history }) }); return } mutation.mutate({ card, historyId: history.id, assigned, parentHistory, history }) }} branchId={history.branch_id || parentHistory?.branch_id || branchId || 'required'} className="today-staff-picker" /> : 'Chưa thực hiện'}
                       </td>
                       <td data-label="Ghi chú">{child ? null : <span className="today-session-note">{history?.note || '—'}</span>}</td>
                       <td data-label="Chữ ký khách hàng">
@@ -204,6 +209,7 @@ export default function TodayTreatments() {
       />
     </> : <p className="small-muted">{viewingToday ? 'Chưa có khách làm dịch vụ hôm nay.' : `Chưa có khách làm dịch vụ ngày ${formatSpaDate(viewDate)}.`}</p>}
     {undo && <ConfirmDialog title="Hoàn tác buổi thực hiện?" message="Buổi thực hiện và tiền công đã ghi nhận sẽ bị hoàn tác." pending={undoMutation.isPending} onCancel={() => setUndo(null)} onConfirm={() => undoMutation.mutate(undo)} />}
+    {multiStaffWarn && <ConfirmDialog warning title="Cảnh báo gán nhân viên nhiều dịch vụ con" message={`Dịch vụ "${multiStaffWarn.parentName}" thường chỉ gán nhân viên tại 1 dịch vụ con trong mỗi buổi. Bạn có chắc chắn muốn gán nhân viên cho ${multiStaffWarn.count} dịch vụ con cùng lúc không?`} cancelLabel="Hủy" confirmLabel="Vẫn gán nhân viên" onCancel={() => setMultiStaffWarn(null)} onConfirm={() => { multiStaffWarn.apply(); setMultiStaffWarn(null) }} />}
     {sessionEditor && <TreatmentSessionDialog history={sessionEditor.history} card={sessionEditor.card} user={user} onClose={() => setSessionEditor(null)} onUpdated={refreshTable} />}
   </section>
 }

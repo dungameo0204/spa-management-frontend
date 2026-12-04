@@ -1,5 +1,5 @@
 import { listResource } from '../api/resources'
-import { formatSpaDate, today } from './format'
+import { formatCurrency, formatSpaDate, today } from './format'
 
 const text = (key, label) => ({ label, value: row => row[key] == null ? '' : String(row[key]) })
 const number = (key, label, money = false) => ({ label, money, value: row => row[key] == null || row[key] === '' ? null : Number(row[key]) })
@@ -59,20 +59,52 @@ export const directoryExports = {
     columns: [text('staff_name', 'Nhân viên tư vấn'), text('customer_name', 'Khách hàng'), text('product_name', 'Sản phẩm / dịch vụ'), number('revenue_amount', 'Doanh số tư vấn', true), date('invoice_date', 'Ngày bán'), text('branch_name', 'Chi nhánh')],
   },
   'customer-bookings': {
-    title: 'Khách đặt lịch', filename: 'khach-dat-lich',
+    title: 'Khách đặt lịch', filename: 'khach-dat-lich', compact: true,
     columns: [
-      { label: 'Loại khách', value: row => row.customer_type === 'EXISTING' ? 'Khách cũ' : 'Khách mới' },
-      { label: 'Khách hàng', value: row => row.customer_name || row.registered_customer_name || '' },
-      { label: 'Số điện thoại', value: row => row.customer_phone || row.registered_customer_phone || '' },
-      date('arrival_date', 'Ngày đến'),
-      { label: 'Giờ đến', value: row => row.arrival_time ? String(row.arrival_time).slice(0, 5) : '' },
-      { label: 'Chi nhánh', value: row => row.branch_name || (row.branch_id ? `Chi nhánh #${row.branch_id}` : '') },
-      text('product_name', 'Dịch vụ quan tâm'),
-      { label: 'Trạng thái đến', value: row => row.has_arrived ? 'Đã đến' : 'Chưa đến' },
-      number('consultation_total', 'Giá trị tư vấn', true),
-      text('promotion_note', 'Nhu cầu / ưu đãi'),
-      text('note', 'Ghi chú cho nhân viên'),
-      date('created_at', 'Ngày tạo'),
+      {
+        label: 'Lịch hẹn',
+        width: 14,
+        value: row => {
+          const day = row.arrival_date ? formatSpaDate(row.arrival_date) : ''
+          const time = row.arrival_time ? String(row.arrival_time).slice(0, 5) : ''
+          const when = [time, day].filter(Boolean).join(' · ')
+          const branch = row.branch_name || (row.branch_id ? `CN #${row.branch_id}` : '')
+          const status = row.has_arrived ? 'Đã đến' : 'Chưa đến'
+          return [when, branch, status].filter(Boolean).join('\n')
+        },
+      },
+      {
+        label: 'Khách hàng',
+        width: 16,
+        value: row => {
+          const name = row.customer_name || row.registered_customer_name || ''
+          const phone = row.customer_phone || row.registered_customer_phone || ''
+          const type = row.customer_type === 'EXISTING' ? 'Khách cũ' : 'Khách mới'
+          return [name, phone, type].filter(Boolean).join('\n')
+        },
+      },
+      {
+        label: 'Dịch vụ & Tư vấn',
+        width: 18,
+        value: row => {
+          const service = row.product_name || ''
+          const consultation = row.consultation_total != null && row.consultation_total !== ''
+            ? `Tư vấn: ${formatCurrency(Number(row.consultation_total))}`
+            : ''
+          return [service, consultation].filter(Boolean).join('\n')
+        },
+      },
+      {
+        label: 'Ghi chú',
+        width: 20,
+        value: row => {
+          const lines = []
+          if (row.promotion_note) lines.push(`Ưu đãi: ${row.promotion_note}`)
+          if (row.note) lines.push(`Ghi chú: ${row.note}`)
+          if (row.created_at) lines.push(`Tạo: ${formatSpaDate(row.created_at)}`)
+          return lines.join('\n')
+        },
+      },
     ],
   },
 }
@@ -167,14 +199,14 @@ export function expenseExportRows(vouchers = []) {
 }
 
 export function directoryExportOptions(resource, rows, context = []) {
-  const { title, columns, mergeColumns } = directoryExports[resource]
+  const { title, columns, mergeColumns, compact } = directoryExports[resource]
   if (resource === 'expenses') {
     const expanded = expenseExportRows(rows)
     const grandTotal = (rows || []).reduce((sum, row) => sum + Number(row.amount || 0), 0)
     const totals = (rows || []).length ? ['Tổng cộng', '', '', '', null, grandTotal] : undefined
     return { title, columns, rows: expanded, mergeColumns, totals, context: ['Ngày xuất', today(), ...context] }
   }
-  return { title, columns, rows, context: ['Ngày xuất', today(), ...context] }
+  return { title, columns, rows, compact, context: ['Ngày xuất', today(), ...context] }
 }
 
 export const directoryExportFilename = resource => `ROSA-${directoryExports[resource].filename}-${today()}.xlsx`

@@ -53,7 +53,6 @@ const dateKeys = new Set(['appointment_date', 'expense_date', 'booking_time', 'e
 
 function Field({ field, value, onChange, lookups, manager, editing }) {
   if (field.managerOnly && !manager) return null
-  if (field.key === 'expense_date' && !manager) return null
   if (field.key === 'branchId' && value.systemRole === 'MANAGER') return null
   if (value.is_product == 1 && ['is_treatment_combo', 'default_sessions', 'next_appointment_days'].includes(field.key)) return null
   if (field.key === 'default_sessions' && !value.is_treatment_combo) return null
@@ -66,6 +65,7 @@ function Field({ field, value, onChange, lookups, manager, editing }) {
   if (field.options) return <label className="field" key={field.key}>{field.label}<MobileSelect value={val} onChange={handle} required><option value="">Chọn {field.label.toLowerCase()}</option>{field.options.map(item => <option key={typeof item === 'string' ? item : item.value} value={typeof item === 'string' ? item : item.value}>{typeof item === 'string' ? item : item.label}</option>)}</MobileSelect></label>
   if (field.type === 'checkbox') return <label className="check-field"><input type="checkbox" checked={Boolean(val)} onChange={handle} /> {field.label}</label>
   if (field.key === 'date_of_birth') return <label className="field">{field.label}<DateInput aria-label={field.label} birthDate min="1000-01-01" max={today()} value={val} onChange={next => onChange(field.key, next)} /></label>
+  if (field.key === 'expense_date') return <label className="field">{field.label}<DateInput aria-label={field.label} required value={val} onChange={next => onChange(field.key, next)} /></label>
   if (field.key === 'price' || field.key === 'sale_price') return <label className="field">{field.label}<MoneyInput required value={val} onChange={next => onChange(field.key, next)} /></label>
   return <label className="field" key={field.key}>{field.label}<input type={field.type || 'text'} inputMode={field.key === 'phone_number' ? 'numeric' : undefined} pattern={field.key === 'phone_number' ? '[0-9]*' : undefined} min={field.type === 'number' ? '0' : undefined} required={field.required || (!editing && field.key === 'password')} value={val} onChange={handle} placeholder={`Nhập ${field.label.toLowerCase()}`} /></label>
 }
@@ -80,6 +80,11 @@ export default function ResourcePage({ resource }) {
   const customerFormRef = useRef(null)
   useEffect(() => { const id = setTimeout(() => { setSearch(searchInput); setPage(1) }, 350); return () => clearTimeout(id) }, [searchInput])
   useEffect(() => { setPage(1) }, [branchId, resource])
+  useEffect(() => {
+    if (!message || messageType !== 'success') return
+    const timer = setTimeout(() => setMessage(''), 4500)
+    return () => clearTimeout(timer)
+  }, [message, messageType])
   const dated = ['appointments', 'expenses', 'commissions'].includes(resource)
   const validDates = !startDate || !endDate || startDate <= endDate
   const filters = { search, ...(resource === 'appointments' && appointmentStatus ? { status: appointmentStatus } : {}), ...(dated && startDate ? { startDate } : {}), ...(dated && endDate ? { endDate } : {}), ...(branchId && !['customers', 'products', 'roles', 'branches', 'users', 'treatments'].includes(resource) ? { branchId } : {}) }
@@ -112,7 +117,6 @@ export default function ResourcePage({ resource }) {
     const result = Object.fromEntries(spec.fields.map(field => field.key).filter(key => key !== 'contact_note_draft' && body[key] !== undefined).map(key => [key, body[key]]))
     if (resource === 'appointments' && result.appointment_date) result.appointment_date = appointmentDate(result.appointment_date)
     if (resource === 'expenses' && result.expense_date) result.expense_date = dateOnly(result.expense_date)
-    if (resource === 'expenses' && !manager) delete result.expense_date
     if (resource === 'products') { result.is_product = Number(result.is_product); result.sale_price = body.sale_price === '' ? NaN : Number(result.sale_price); if (!manager) { if (selected.id) delete result.price; else result.price = 0 } else { result.price = result.is_product ? (body.price === '' ? NaN : Number(result.price)) : result.sale_price } result.is_treatment_combo = result.is_product ? false : Boolean(result.is_treatment_combo); result.default_sessions = result.is_product ? 0 : Number(result.default_sessions || 1); if (result.is_product) result.next_appointment_days = null; else if (result.next_appointment_days !== undefined && result.next_appointment_days !== '') result.next_appointment_days = Number(result.next_appointment_days); if (manager) result.commission_tiers = serializeCommissionTiers(result.is_product ? [] : body.commission_tiers || []); if (manager) result.commissions = result.is_product ? [] : (body.commissions || []).filter(c => c.role_id).map(c => ({ role_id: Number(c.role_id), commission_percent: Number(c.commission_percent || 0), commission_fixed_amount: Number(c.commission_fixed_amount || 0) })); if (!selected.id) result.inventory = result.is_product ? (body.inventory || []).filter(i => i.branch_id && i.quantity !== '').map(i => ({ branch_id: Number(i.branch_id), quantity: Number(i.quantity) })) : []; else delete result.inventory }
     if (resource === 'products' && !result.is_product && !result.is_treatment_combo) result.default_sessions = 1
     if (resource === 'products') result.child_service_ids = result.is_product ? [] : (body.child_service_ids || []).map(Number)

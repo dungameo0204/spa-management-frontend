@@ -1,28 +1,75 @@
 const safeCell = value => typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
 
-export async function createTableWorkbook({ title, context, columns, rows, totals, mergeColumns }) {
+export async function createTableWorkbook({ title, context, columns, rows, totals, mergeColumns, compact }) {
   const ExcelJS = (await import('exceljs')).default
   const book = new ExcelJS.Workbook()
   book.creator = 'ROSA'
-  addTableSheet(book, { title, context, columns, rows, totals, mergeColumns })
+  addTableSheet(book, { title, context, columns, rows, totals, mergeColumns, compact })
   return book
 }
 
-export function addTableSheet(book, { title, context, columns, rows, totals, mergeColumns }) {
+function compactContextText(context = []) {
+  const parts = []
+  for (let i = 0; i < context.length; i += 2) {
+    const label = context[i]
+    const val = context[i + 1]
+    if (val == null || val === '') continue
+    if (i > 0 && ['Tất cả', 'Không giới hạn'].includes(String(val))) continue
+    parts.push(label ? `${label}: ${val}` : String(val))
+  }
+  return parts.join(' · ')
+}
+
+function estimateLines(text, width) {
+  const charsPerLine = Math.max(8, Math.floor((width || 16) - 2))
+  return String(text || '').split('\n').reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / charsPerLine)), 0)
+}
+
+export function addTableSheet(book, { title, context, columns, rows, totals, mergeColumns, compact }) {
   const sheet = book.addWorksheet(title)
   sheet.addRow([title])
-  sheet.addRow(context.map(safeCell))
+  if (compact) {
+    sheet.addRow([safeCell(compactContextText(context))])
+  } else {
+    sheet.addRow(context.map(safeCell))
+  }
   sheet.addRow([])
   sheet.addRow(columns.map(col => col.label))
   rows.forEach(row => sheet.addRow(columns.map(col => safeCell(col.value(row) ?? null))))
   if (totals) sheet.addRow(totals)
   columns.forEach((col, index) => {
-    sheet.getColumn(index + 1).width = Math.max(18, Math.min(38, col.label.length + 8))
+    sheet.getColumn(index + 1).width = col.width || Math.max(18, Math.min(38, col.label.length + 8))
     if (col.money) sheet.getColumn(index + 1).numFmt = '#,##0" đ"'
   })
-  sheet.getRow(1).font = { bold: true, size: 16, color: { argb: 'FF315E50' } }
+  sheet.getRow(1).font = { bold: true, size: compact ? 14 : 16, color: { argb: 'FF315E50' } }
   sheet.getRow(4).font = { bold: true, color: { argb: 'FFFFFFFF' } }
   sheet.getRow(4).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF315E50' } }
+
+  if (compact && columns.length > 1) {
+    sheet.mergeCells(1, 1, 1, columns.length)
+    sheet.mergeCells(2, 1, 2, columns.length)
+    const contextCell = sheet.getCell(2, 1)
+    contextCell.font = { size: 10, color: { argb: 'FF51646B' } }
+    contextCell.alignment = { vertical: 'middle', wrapText: true }
+    const totalWidth = columns.reduce((sum, col) => sum + (col.width || 16), 0)
+    sheet.getRow(2).height = Math.max(20, estimateLines(contextCell.value, totalWidth) * 15)
+    sheet.getRow(4).alignment = { vertical: 'middle', wrapText: true }
+    const thinBorder = { style: 'thin', color: { argb: 'FFD9E2EC' } }
+    rows.forEach((_row, index) => {
+      const excelRow = sheet.getRow(5 + index)
+      const fillArgb = index % 2 === 1 ? 'FFF2F7FB' : 'FFFFFFFF'
+      let maxLines = 1
+      columns.forEach((col, colIndex) => {
+        const cell = excelRow.getCell(colIndex + 1)
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } }
+        cell.alignment = { vertical: 'top', wrapText: true }
+        cell.border = { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder }
+        maxLines = Math.max(maxLines, estimateLines(cell.value, col.width || 16))
+      })
+      excelRow.height = Math.max(22, maxLines * 15 + 6)
+    })
+    sheet.pageSetup = { fitToPage: true, fitToWidth: 1, fitToHeight: 0, orientation: 'portrait' }
+  }
 
   if (Array.isArray(mergeColumns) && mergeColumns.length && rows.length) {
     const groups = []

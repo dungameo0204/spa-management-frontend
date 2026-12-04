@@ -12,6 +12,12 @@ function readSession() {
   }
   return null
 }
+function clearStoredBranches() {
+  for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
+    const k = sessionStorage.key(i)
+    if (k && (k === 'xuly.branch' || k.startsWith('xuly.branch.') || k === 'solea.branch')) sessionStorage.removeItem(k)
+  }
+}
 function saveSession(session) {
   localStorage.setItem(key, JSON.stringify(session))
   sessionStorage.removeItem(key)
@@ -24,7 +30,7 @@ export function AuthProvider({ children }) {
   const queryClient = useQueryClient()
   const logout = useCallback(() => {
     identity.current = {}; current.current = null; pending.current = null
-    localStorage.removeItem(key); sessionStorage.removeItem(key); sessionStorage.removeItem('xuly.branch'); sessionStorage.removeItem('solea.session'); sessionStorage.removeItem('solea.branch')
+    localStorage.removeItem(key); sessionStorage.removeItem(key); sessionStorage.removeItem('solea.session'); clearStoredBranches()
     setSession(null); setError(null); setStatus('anonymous'); queryClient.clear()
   }, [queryClient])
   const restore = useCallback(() => {
@@ -62,7 +68,7 @@ export function AuthProvider({ children }) {
     const result = await loginRequest(credentials)
     if (!mounted.current || identity.current !== attempt) return
     if (!allowedUser(result?.data?.user) || !result?.data?.token) throw new Error('Tài khoản này không thuộc ứng dụng quản lý spa.')
-    sessionStorage.removeItem('xuly.branch')
+    clearStoredBranches()
     saveSession(result.data); queryClient.clear(); current.current = result.data; setSession(result.data); setError(null); setStatus('authenticated')
   }
   const waiting = status === 'checking', failed = status === 'error' || status === 'blocked'

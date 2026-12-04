@@ -28,11 +28,10 @@ export default function TreatmentExecution({ card, user, branchId, onUpdated, on
   const [selected, setSelected] = useState(initialSelected)
   const [branch, setBranch] = useState(manager ? (branchId || user?.branch_id || '') : (user?.branch_id || '')), [date, setDate] = useState(today())
   const [note, setNote] = useState(''), [signature, setSignature] = useState(null), [metadataOpen, setMetadataOpen] = useState(false)
-  const [pending, setPending] = useState(false), [blocked, setBlocked] = useState(false), [message, setMessage] = useState(''), [confirm, setConfirm] = useState(false)
+  const [pending, setPending] = useState(false), [blocked, setBlocked] = useState(false), [message, setMessage] = useState(''), [confirm, setConfirm] = useState(false), [multiStaffWarn, setMultiStaffWarn] = useState(null)
   const busy = useRef(false), qc = useQueryClient()
   const branches = useBranchCatalog()
   const chosen = available.filter(item => Object.hasOwn(selected, item.id))
-  const assignedChildId = chosen.find(item => selected[item.id]?.length)?.id
 
   async function submit(unsigned = false) {
     if (busy.current || !navigator.onLine) return
@@ -85,7 +84,7 @@ export default function TreatmentExecution({ card, user, branchId, onUpdated, on
                 <span className="treatment-session-count">{item.closed_at ? 'Đã ký kết thúc' : item.remaining_sessions === null ? 'Không giới hạn' : `${Number(item.total_sessions) - Number(item.remaining_sessions)}/${item.total_sessions} buổi${Number(item.remaining_sessions) === 0 ? ' · Đã hoàn thành' : ''}`}</span>
                 {executable && Object.hasOwn(selected, item.id) ? (
                   <div className="treatment-child-staff-inline">
-                    <InvoiceChildStaffPicker name={item.product_name} selected={selected[item.id]} disabled={assignedChildId != null && Number(assignedChildId) !== Number(item.id)} onChange={staffs => setSelected(current => staffs.length ? Object.fromEntries(Object.keys(current).map(id => [id, Number(id) === Number(item.id) ? staffs : []])) : ({ ...current, [item.id]: staffs }))} branchId={branch || 'required'} />
+                    <InvoiceChildStaffPicker name={item.product_name} selected={selected[item.id]} onChange={staffs => { const otherAssigned = chosen.filter(entry => Number(entry.id) !== Number(item.id) && selected[entry.id]?.length).length; if (staffs.length > 0 && otherAssigned > 0 && !(selected[item.id]?.length)) { setMultiStaffWarn({ count: otherAssigned + 1, apply: () => setSelected(current => ({ ...current, [item.id]: staffs })) }); return } setSelected(current => ({ ...current, [item.id]: staffs })) }} branchId={branch || 'required'} />
                   </div>
                 ) : (
                   <span className="treatment-child-staff-placeholder" aria-hidden="true" />
@@ -144,5 +143,6 @@ export default function TreatmentExecution({ card, user, branchId, onUpdated, on
       <div className="treatment-execution-actions"><button type="button" className="btn secondary" disabled={pending} onClick={onCancel}>Đóng</button><button type="button" className="btn primary" disabled={pending || blocked || !chosen.length || !navigator.onLine} onClick={() => submit()}>{pending ? 'Đang ghi nhận...' : 'Xác nhận'}</button></div>
     )}
     {confirm && <ConfirmDialog title="Ghi nhận buổi chưa có chữ ký?" message="Bạn có chắc chắn muốn ghi nhận những dịch vụ đã chọn mà không có chữ ký khách hàng? Có thể ký bổ sung sau." cancelLabel="Quay lại ký" confirmLabel="Ghi nhận không có chữ ký" onCancel={() => setConfirm(false)} onConfirm={() => submit(true)} />}
+    {multiStaffWarn && <ConfirmDialog warning title="Cảnh báo gán nhân viên nhiều dịch vụ con" message={`Dịch vụ "${card.product_name}" thường chỉ gán nhân viên tại 1 dịch vụ con trong mỗi buổi. Bạn có chắc chắn muốn gán nhân viên cho ${multiStaffWarn.count} dịch vụ con cùng lúc không?`} cancelLabel="Hủy" confirmLabel="Vẫn gán nhân viên" onCancel={() => setMultiStaffWarn(null)} onConfirm={() => { multiStaffWarn.apply(); setMultiStaffWarn(null) }} />}
   </div>
 }
