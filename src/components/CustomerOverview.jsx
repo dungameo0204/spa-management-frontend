@@ -6,6 +6,7 @@ import { formatCurrency, formatSpaDate } from '../utils/format'
 import { useBranch } from './AppShell'
 import { useAuth } from '../auth/AuthProvider'
 import TreatmentCardPanel from './TreatmentCardPanel'
+import DetailNote from './DetailNote'
 import { isTreatmentComplete } from '../utils/todayTreatments'
 import './CustomerOverview.css'
 import { useBranchCatalog, useProductCatalog } from '../hooks/useProductCatalog'
@@ -19,6 +20,7 @@ export default function CustomerOverview({ customerId, overview, onOverview }) {
   const { customer, timeline = [] } = overview
   return <section className="customer-overview">
     <div className="customer-identity"><strong>{customer.fullname}</strong><span>{customer.phone_number}</span><span>{customer.address || 'Chưa có địa chỉ'}</span><span>Ví: {formatCurrency(customer.wallet_balance)}</span><span>Nợ: <DebtAmount value={customer.total_debt} /></span>{Number(customer.total_debt) > 0 && <Link className="btn secondary customer-collect-debt" to={`/debts?customerId=${encodeURIComponent(customer.id)}`}>Thu nợ</Link>}</div>
+    <DetailNote note={customer.note} />
     <div className="customer-overview-columns"><div className="customer-timeline customer-panel">
     {message && <p role={messageType === 'error' ? 'alert' : 'status'} className={messageType === 'error' ? 'form-alert' : 'success-alert'}>{message}</p>}
     <h3>Lịch sử mua và chăm sóc</h3>
