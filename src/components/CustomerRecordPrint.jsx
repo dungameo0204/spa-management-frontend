@@ -109,6 +109,7 @@ export default function CustomerRecordPrint({ record, onDone, mode = 'print' }) 
       <h1>THÔNG TIN KHÁCH HÀNG</h1>
       <div className="customer-record-details"><p><b>Họ tên khách hàng:</b><span>{customer.fullname}</span></p><p><b>Giới tính:</b><span>{gender[customer.gender] || ''}</span></p><p><b>Ngày sinh / Tuổi:</b><span>{dateInputDisplay(customer.date_of_birth, true)}</span></p><p><b>Điện thoại:</b><span>{customer.phone_number}</span></p><p className="wide"><b>Địa chỉ:</b><span>{customer.address}</span></p></div>
       <h3>Biết đến spa qua đâu?</h3><div className="customer-record-referrals">{referralSources.map(([key, label]) => <div key={key}><i className={referral.includes(label) ? 'checked' : ''}>✓</i>{label}</div>)}</div>
+      {isShare && customer.referral_note && <p className="customer-record-referral-note"><b>Ghi chú nguồn giới thiệu:</b><span>{customer.referral_note}</span></p>}
       <section className="customer-record-history"><h1>KHAI THÁC TIỀN SỬ</h1><ol>{historyFields.map(([key, label]) => <li key={label}><b>{label}?</b><span>{customer[key] || ''}</span></li>)}</ol></section>
     </section>
     <section className="customer-record-page customer-record-advisory">

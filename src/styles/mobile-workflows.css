@@ -75,6 +75,7 @@
   .today-treatments .today-visit td[data-label="Đã làm hôm nay"] { grid-column: 2; justify-content: flex-end; align-self: center; width: auto; }
   .today-treatments .today-visit td[data-label="Đã làm hôm nay"]::before { display: none; }
   .today-treatments .today-visit td[data-label="Nhân viên thực hiện"],
+  .today-treatments .today-visit td[data-label="Ghi chú"],
   .today-treatments .today-visit td[data-label="Chữ ký khách hàng"],
   .today-treatments .today-visit td[colspan] { grid-column: 1 / -1; }
   .today-treatments .today-visit .today-treatment-child td:empty { display: none; }

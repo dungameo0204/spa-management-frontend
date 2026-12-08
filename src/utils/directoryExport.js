@@ -62,20 +62,8 @@ export const directoryExports = {
     title: 'Khách đặt lịch', filename: 'khach-dat-lich', compact: true,
     columns: [
       {
-        label: 'Lịch hẹn',
-        width: 14,
-        value: row => {
-          const day = row.arrival_date ? formatSpaDate(row.arrival_date) : ''
-          const time = row.arrival_time ? String(row.arrival_time).slice(0, 5) : ''
-          const when = [time, day].filter(Boolean).join(' · ')
-          const branch = row.branch_name || (row.branch_id ? `CN #${row.branch_id}` : '')
-          const status = row.has_arrived ? 'Đã đến' : 'Chưa đến'
-          return [when, branch, status].filter(Boolean).join('\n')
-        },
-      },
-      {
         label: 'Khách hàng',
-        width: 16,
+        width: 15,
         value: row => {
           const name = row.customer_name || row.registered_customer_name || ''
           const phone = row.customer_phone || row.registered_customer_phone || ''
@@ -84,25 +72,39 @@ export const directoryExports = {
         },
       },
       {
-        label: 'Dịch vụ & Tư vấn',
-        width: 18,
-        value: row => {
-          const service = row.product_name || ''
-          const consultation = row.consultation_total != null && row.consultation_total !== ''
-            ? `Tư vấn: ${formatCurrency(Number(row.consultation_total))}`
-            : ''
-          return [service, consultation].filter(Boolean).join('\n')
-        },
+        label: 'Dịch vụ',
+        width: 14,
+        value: row => row.product_name || '',
+      },
+      {
+        label: 'Giờ',
+        width: 7,
+        value: row => row.arrival_time ? String(row.arrival_time).slice(0, 5) : '',
       },
       {
         label: 'Ghi chú',
-        width: 20,
+        width: 16,
+        value: row => row.note || '',
+      },
+      {
+        label: 'Tư vấn & Ưu đãi',
+        width: 22,
         value: row => {
           const lines = []
+          if (row.consultation_total != null && row.consultation_total !== '') {
+            lines.push(`Tư vấn: ${formatCurrency(Number(row.consultation_total))}`)
+          }
           if (row.promotion_note) lines.push(`Ưu đãi: ${row.promotion_note}`)
-          if (row.note) lines.push(`Ghi chú: ${row.note}`)
-          if (row.created_at) lines.push(`Tạo: ${formatSpaDate(row.created_at)}`)
           return lines.join('\n')
+        },
+      },
+      {
+        label: 'Lịch hẹn',
+        width: 13,
+        value: row => {
+          const day = row.arrival_date ? formatSpaDate(row.arrival_date) : ''
+          const branch = row.branch_name || (row.branch_id ? `CN #${row.branch_id}` : '')
+          return [day, branch].filter(Boolean).join('\n')
         },
       },
     ],

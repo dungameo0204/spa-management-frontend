@@ -16,7 +16,7 @@ import Pagination from '../components/Pagination'
 import ExportTableButton from '../components/ExportTableButton'
 import { directoryExportFilename, directoryExportOptions } from '../utils/directoryExport'
 import { dateOnly, formatSpaDate, formatCurrency, today } from '../utils/format'
-import { defaultBookingFilters, validateBookingFilters } from '../utils/customerBookings'
+import { compareBookings, defaultBookingFilters, validateBookingFilters } from '../utils/customerBookings'
 import '../styles/customer-bookings.css'
 
 const pageSize = 20
@@ -93,7 +93,7 @@ export default function CustomerBookingsPage() {
     const date = shiftBookingDay(filters.startDate || today(), offset)
     changeFilters({ ...filters, startDate: date, endDate: date })
   }
-  const data = query.data || [], totalPages = Math.max(1, Math.ceil(data.length / pageSize)), safePage = Math.min(page, totalPages)
+  const data = [...(query.data || [])].sort(compareBookings), totalPages = Math.max(1, Math.ceil(data.length / pageSize)), safePage = Math.min(page, totalPages)
   const visible = data.slice((safePage - 1) * pageSize, safePage * pageSize)
   const groups = Map.groupBy ? Map.groupBy(visible, item => dateOnly(item.arrival_date)) : visible.reduce((map, item) => { const day = dateOnly(item.arrival_date); map.set(day, [...(map.get(day) || []), item]); return map }, new Map())
   const selected = detail.data
@@ -128,7 +128,7 @@ export default function CustomerBookingsPage() {
     {drawer && <FormDrawer title={drawer.mode === 'create' ? 'Tạo lịch đặt' : drawer.mode === 'edit' ? 'Chỉnh sửa lịch đặt' : 'Chi tiết lịch đặt'} className="booking-drawer" onClose={close}>
       {mutation.isError && <p className="form-alert" role="alert">{mutation.error.message}</p>}
       {drawer.id && detail.isPending ? <p role="status">Đang tải chi tiết…</p> : drawer.id && detail.isError ? <div role="alert"><p>{detail.error.message}</p><button className="btn secondary" onClick={() => detail.refetch()}>Thử lại</button></div> : drawer.mode === 'create' || (drawer.mode === 'edit' && selected && writable(selected)) ? <CustomerBookingForm key={drawer.id || 'new'} booking={drawer.id ? selected : null} branchId={branchId} user={user} pending={mutation.isPending} onCancel={close} onSave={body => mutation.mutate({ id: drawer.id, body })} /> : selected && <>
-        <div className="detail-list">{[['Khách hàng', selected.customer_name || selected.registered_customer_name], ['Số điện thoại', selected.customer_phone || selected.registered_customer_phone], ['Ngày đến', formatSpaDate(selected.arrival_date)], ['Giờ đến', selected.arrival_time || 'Chưa chọn giờ'], ['Dịch vụ', selected.product_name || 'Chưa chọn dịch vụ'], ['Chi nhánh', selected.branch_name], ['Trạng thái đến', selected.has_arrived ? 'Đã đến' : 'Chưa đến'], ['Giá trị tư vấn', formatCurrency(selected.consultation_total)], ['Nhu cầu / ưu đãi', selected.promotion_note], ['Ghi chú', selected.note]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value || '—'}</strong></div>)}</div>
+        <div className="detail-list">{[['Khách hàng', selected.customer_name || selected.registered_customer_name], ['Loại khách', selected.customer_type === 'EXISTING' ? 'Khách cũ' : 'Khách mới'], ['Số điện thoại', selected.customer_phone || selected.registered_customer_phone], ['Ngày đến', formatSpaDate(selected.arrival_date)], ['Giờ đến', selected.arrival_time || 'Chưa chọn giờ'], ['Dịch vụ', selected.product_name || 'Chưa chọn dịch vụ'], ['Chi nhánh', selected.branch_name], ['Trạng thái đến', selected.has_arrived ? 'Đã đến' : 'Chưa đến'], ['Giá trị tư vấn', formatCurrency(selected.consultation_total)], ['Nhu cầu / ưu đãi', selected.promotion_note], ['Ghi chú', selected.note]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value || '—'}</strong></div>)}</div>
         {writable(selected) ? <div className="drawer-actions"><button className="btn danger" onClick={() => { mutation.reset(); setRemoving(selected) }}>Xóa lịch</button><button className="btn primary" onClick={() => setDrawer({ ...drawer, mode: 'edit' })}>Chỉnh sửa</button></div> : <p className="small-muted">Chỉ được chỉnh sửa lịch thuộc chi nhánh của bạn.</p>}
       </>}
     </FormDrawer>}

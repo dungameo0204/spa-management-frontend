@@ -24,6 +24,12 @@
 .booking-note{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;font-size:12.5px;line-height:1.45}
 .booking-note-label{color:var(--muted);font-weight:500}
 .booking-notes-empty{color:var(--muted)}
+.booking-customer-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.booking-customer-type{display:inline-flex;align-items:center;padding:2px 6px;border-radius:999px;font-size:10.5px;font-weight:700;line-height:1.2;white-space:nowrap;flex-shrink:0}
+.booking-customer-type.is-existing{color:#176c9d;background:#e8f4fc;border:1px solid #b9dff5}
+.booking-customer-type.is-new{color:#9a5b13;background:#fff5e6;border:1px solid #f5d5a7}
+[data-theme=dark] .booking-customer-type.is-existing{color:#93d5ff;background:#193549;border-color:#2b5775}
+[data-theme=dark] .booking-customer-type.is-new{color:#ffd28c;background:#3f2d14;border-color:#6e4f21}
 .booking-customer-link{font-size:13.5px;font-weight:500}
 .booking-card-time{font-size:13.5px;font-weight:500}
 .booking-unscheduled .booking-card-time{font-size:12px;font-weight:400}

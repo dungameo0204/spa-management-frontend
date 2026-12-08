@@ -52,7 +52,8 @@ export function addTableSheet(book, { title, context, columns, rows, totals, mer
     contextCell.font = { size: 10, color: { argb: 'FF51646B' } }
     contextCell.alignment = { vertical: 'middle', wrapText: true }
     const totalWidth = columns.reduce((sum, col) => sum + (col.width || 16), 0)
-    sheet.getRow(2).height = Math.max(20, estimateLines(contextCell.value, totalWidth) * 15)
+    sheet.getRow(2).height = Math.max(20, estimateLines(contextCell.value, totalWidth) * 14)
+    sheet.getRow(4).font = { bold: true, size: 10, color: { argb: 'FFFFFFFF' } }
     sheet.getRow(4).alignment = { vertical: 'middle', wrapText: true }
     const thinBorder = { style: 'thin', color: { argb: 'FFD9E2EC' } }
     rows.forEach((_row, index) => {
@@ -61,12 +62,13 @@ export function addTableSheet(book, { title, context, columns, rows, totals, mer
       let maxLines = 1
       columns.forEach((col, colIndex) => {
         const cell = excelRow.getCell(colIndex + 1)
+        cell.font = { size: 10 }
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } }
         cell.alignment = { vertical: 'top', wrapText: true }
         cell.border = { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder }
         maxLines = Math.max(maxLines, estimateLines(cell.value, col.width || 16))
       })
-      excelRow.height = Math.max(22, maxLines * 15 + 6)
+      excelRow.height = Math.max(20, maxLines * 14 + 5)
     })
     sheet.pageSetup = { fitToPage: true, fitToWidth: 1, fitToHeight: 0, orientation: 'portrait' }
   }
@@ -113,7 +115,7 @@ export function addTableSheet(book, { title, context, columns, rows, totals, mer
     }
   }
   sheet.views = [{ state: 'frozen', ySplit: 4 }]
-  if (!Array.isArray(mergeColumns) || !mergeColumns.length) {
+  if (!compact && (!Array.isArray(mergeColumns) || !mergeColumns.length)) {
     sheet.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + rows.length, column: columns.length } }
   }
   return sheet

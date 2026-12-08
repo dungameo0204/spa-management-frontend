@@ -80,25 +80,30 @@ it('defines numeric VND cells for transactional, invoice and consultant exports'
   }
 })
 
-it('exports customer bookings into 4 compact mobile-friendly columns with merged metadata', async () => {
+it('exports customer bookings into compact mobile-friendly columns in requested order', async () => {
   const row = {
     id: 15, customer_type: 'EXISTING', registered_customer_name: 'Lan', registered_customer_phone: '0901234567',
     arrival_date: '2026-11-22', arrival_time: '09:30:00', branch_name: 'ROSA CLINIC', product_name: 'Chăm sóc da',
     has_arrived: 1, consultation_total: '1500000', promotion_note: 'Ưu đãi tháng 11', note: 'Khách yêu cầu phòng riêng',
     created_at: '2026-11-20',
   }
-  const options = directoryExportOptions('customer-bookings', [row], ['Tìm kiếm', 'Tất cả', 'Từ ngày', '2026-11-22'])
+  const emptyNoteRow = { ...row, promotion_note: '', note: '' }
+  const options = directoryExportOptions('customer-bookings', [row, emptyNoteRow], ['Tìm kiếm', 'Tất cả', 'Từ ngày', '2026-11-22'])
   expect(options.compact).toBe(true)
-  expect(options.columns.map(col => col.label)).toEqual(['Lịch hẹn', 'Khách hàng', 'Dịch vụ & Tư vấn', 'Ghi chú'])
+  expect(options.columns.map(col => col.label)).toEqual(['Khách hàng', 'Dịch vụ', 'Giờ', 'Ghi chú', 'Tư vấn & Ưu đãi', 'Lịch hẹn'])
   expect(options.columns.map(col => col.value(row))).toEqual([
-    '09:30 · 22/11/2026\nROSA CLINIC\nĐã đến',
     'Lan\n0901234567\nKhách cũ',
-    'Chăm sóc da\nTư vấn: 1.500.000\u00a0₫',
-    'Ưu đãi: Ưu đãi tháng 11\nGhi chú: Khách yêu cầu phòng riêng\nTạo: 20/11/2026',
+    'Chăm sóc da',
+    '09:30',
+    'Khách yêu cầu phòng riêng',
+    'Tư vấn: 1.500.000\u00a0₫\nƯu đãi: Ưu đãi tháng 11',
+    '22/11/2026\nROSA CLINIC',
   ])
+  expect(options.columns[3].value(emptyNoteRow)).toBe('')
   const book = await createTableWorkbook(options)
   const sheet = book.worksheets[0]
-  expect(sheet.columnCount).toBe(4)
+  expect(sheet.columnCount).toBe(6)
+  expect(sheet.autoFilter).toBeFalsy()
   expect(sheet.getCell('A5').alignment.wrapText).toBe(true)
   expect(sheet.pageSetup.fitToWidth).toBe(1)
 })

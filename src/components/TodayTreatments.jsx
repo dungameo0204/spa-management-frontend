@@ -135,8 +135,7 @@ export default function TodayTreatments() {
   }
   return <section className="section-card today-treatments">
     <div className="surface-heading today-treatments-heading"><div><span className="eyebrow">KHÁCH LÀM DỊCH VỤ</span><h2>{viewingToday ? 'Khách hàng hôm nay' : `Khách hàng ngày ${formatSpaDate(viewDate)}`}</h2></div><div className="today-date-picker" aria-label="Chọn ngày xem khách hàng"><button type="button" className="icon-btn" aria-label="Ngày trước" onClick={() => changeViewDate(-1)}><ChevronLeft size={20} /></button><label className="today-date-input"><span>Ngày xem</span><DateInput aria-label="Ngày xem" max={todayDate} value={viewDate} onChange={selectViewDate} /></label><button type="button" className="btn secondary today-button" disabled={viewingToday} onClick={() => selectViewDate(todayDate)}>Hôm nay</button><button type="button" className="icon-btn" aria-label="Ngày tiếp theo" disabled={viewingToday} onClick={() => changeViewDate(1)}><ChevronRight size={20} /></button></div></div>
-    <p className="small-muted">{viewingToday ? <>Thẻ tạo hôm nay hoặc có buổi thực hiện hôm nay. Tick để ghi nhận, bấm tên nhân viên để sửa, bỏ tick để hoàn tác.</> : <>Đang xem các buổi đã thực hiện ngày {formatSpaDate(viewDate)}. Bạn có thể ghi nhận, gán lại nhân viên hoặc hoàn tác tại ngày này.</>}</p>
-    <div className="list-toolbar today-treatments-toolbar"><div /><div className="list-toolbar-actions"><span className="list-count">{customerGroups.length} khách hàng</span><RefreshButton label="Tải lại danh sách khách hàng" disabled={query.isFetching || cardDetails.some(detail => detail.isFetching)} onClick={refreshTable} /></div></div>
+    <div className="list-toolbar today-treatments-toolbar"><p className="small-muted today-treatments-hint">{viewingToday ? 'Tick để ghi nhận, bỏ tick để hoàn tác, bấm tên nhân viên để sửa.' : `Buổi ngày ${formatSpaDate(viewDate)} — tick để ghi nhận hoặc hoàn tác.`}</p><div className="list-toolbar-actions"><span className="list-count">{customerGroups.length} khách hàng</span><RefreshButton label="Tải lại danh sách khách hàng" disabled={query.isFetching || cardDetails.some(detail => detail.isFetching)} onClick={refreshTable} /></div></div>
     {detailError && <p role="alert" className="form-alert">Không tải được lịch sử thực hiện: {detailError.message}</p>}
     {message && <p role="alert" aria-live="assertive" className={messageType === 'error' ? 'form-alert today-mutation-alert' : 'success-alert'}>{message}</p>}
     {query.isError ? <p className="form-alert">Không tải được thẻ: {query.error.message}</p> : query.isLoading ? <p>Đang tải thẻ...</p> : customerGroups.length ? <>
@@ -147,7 +146,7 @@ export default function TodayTreatments() {
         let customerNameShown = false
         return (
           <tbody className="today-visit" key={customerGroup.key}>
-            {customerGroup.blocks.map(block => {
+            {customerGroup.blocks.map((block, blockIndex) => {
               const blockKey = block.groupRow ? `block-group-${block.groupRow.card.id}-${block.groupRow.groupKey || '0'}` : `block-standalone-${block.childRows[0]?.card.id}-${block.childRows[0]?.history?.id || 'new'}`
               return <Fragment key={blockKey}>
                 {block.groupRow && (() => {
@@ -158,6 +157,7 @@ export default function TodayTreatments() {
                   return <tr key={`group-${card.id}-${groupKey || '0'}`} className={`today-treatment-group${showName ? ' is-customer-first' : ''}`}>
                     {showName && <td data-label="Khách hàng" rowSpan={totalRows} className="today-customer-cell"><div className="today-customer-identity"><strong>{card.customer_name}</strong>{cardCount > 1 && <span className="today-customer-cards-pill">{cardCount} thẻ</span>}</div></td>}
                     <td colSpan={3}>
+                      {!showName && <div className="today-mobile-card-owner"><span>{card.customer_name}</span><small>Thẻ {blockIndex + 1}/{cardCount}</small></div>}
                       <div className="today-group-heading">
                         <strong>{groupTitle || card.product_name}</strong>
                         <small>{sessions.length ? `${sessions.length} dịch vụ` : `${card.children?.length || 0} dịch vụ`}</small>
@@ -181,7 +181,7 @@ export default function TodayTreatments() {
                   return <Fragment key={`row-${card.id}-${history?.id || 'new'}-${groupKey || 'standalone'}`}>
                     <tr className={`${child ? 'today-treatment-child' : 'today-treatment-standalone'}${showName ? ' is-customer-first' : ''}`} data-history-id={history?.id}>
                       {showName && <td data-label="Khách hàng" rowSpan={totalRows} className="today-customer-cell"><div className="today-customer-identity"><strong>{card.customer_name}</strong>{cardCount > 1 && <span className="today-customer-cards-pill">{cardCount} thẻ</span>}</div></td>}
-                      <td data-label="Dịch vụ"><span className={child ? 'today-child-service' : undefined}>{card.product_name}</span></td>
+                      <td data-label="Dịch vụ">{!child && !showName && <div className="today-mobile-card-owner"><span>{card.customer_name}</span><small>Thẻ {blockIndex + 1}/{cardCount}</small></div>}<span className={child ? 'today-child-service' : undefined}>{card.product_name}</span></td>
                       <td data-label="Đã làm hôm nay"><input type="checkbox" aria-label={`Đã làm ${card.customer_name} - ${card.product_name}${suffix}`} checked={Boolean(history)} disabled={(Boolean(history) && !canUndo) || (!history && !canExecuteCard(card)) || mutation.isPending || undoMutation.isPending} onChange={event => history ? (!event.target.checked && canUndo && setUndo(child && parentHistory ? { parentHistory, childHistory: history } : (parentHistory || history).id)) : record(groupRoot || card, parentHistory, groupRoot ? card : null)} /></td>
                       <td data-label="Nhân viên thực hiện">
                         {history ? <InvoiceChildStaffPicker name={card.product_name} selected={(history.staffs || []).map(staff => ({ staff_id: Number(staff.staff_id), staff_name: staff.staff_name, staff_deleted_at: staff.staff_deleted_at }))} onChange={assigned => { const otherAssigned = child ? (parentHistory?.children || []).filter(entry => Number(entry.id) !== Number(history.id) && entry.staffs?.length).length : 0; if (child && assigned.length > 0 && otherAssigned > 0 && !(history.staffs?.length)) { setMultiStaffWarn({ parentName: groupRoot?.product_name || 'liệu trình nhóm', count: otherAssigned + 1, apply: () => mutation.mutate({ card, historyId: history.id, assigned, parentHistory, history }) }); return } mutation.mutate({ card, historyId: history.id, assigned, parentHistory, history }) }} branchId={history.branch_id || parentHistory?.branch_id || branchId || 'required'} className="today-staff-picker" /> : 'Chưa thực hiện'}

@@ -33,6 +33,7 @@ export function defaultBookingFilters(now = new Date()) {
 
 export function compareBookings(a, b) {
   return dateOnly(a.arrival_date).localeCompare(dateOnly(b.arrival_date)) ||
+    Number(a.customer_type !== 'EXISTING') - Number(b.customer_type !== 'EXISTING') ||
     Number(a.arrival_time == null) - Number(b.arrival_time == null) ||
     String(a.arrival_time || '').localeCompare(String(b.arrival_time || '')) ||
     String(a.created_at || '').localeCompare(String(b.created_at || '')) || Number(a.id) - Number(b.id)

@@ -33,6 +33,9 @@
   background:var(--sage-light);
   border:1px solid color-mix(in srgb, var(--sage) 22%, var(--line));
 }
+.today-treatments .today-mobile-card-owner {
+  display:none;
+}
 .today-treatments .today-visit + .today-visit > tr:first-child > td {
   border-top:8px solid var(--cream);
   box-shadow:inset 0 1px 0 var(--line);
@@ -73,7 +76,9 @@
 .today-treatments .today-signature-preview img { width:60px; height:24px; object-fit:contain; border-radius:4px; border:1px solid var(--line); background:#fff; }
 .today-treatments .today-signature-preview small { white-space:nowrap; font-size:11px; font-weight:600; color:var(--ink); }
 .today-treatments .session-followup-button { white-space:nowrap; min-height:26px; height:26px; padding:2px 7px; font-size:11px; border-radius:6px; flex-shrink:0; }
-.today-treatments .today-treatments-heading { align-items:center; gap:16px; }
+.today-treatments .today-treatments-heading { align-items:center; gap:12px; margin-bottom:6px; }
+.today-treatments .today-treatments-toolbar { margin:0 0 10px; align-items:center; gap:12px; }
+.today-treatments .today-treatments-hint { margin:0; font-size:12.5px; line-height:1.4; }
 .today-treatments .today-date-picker { display:flex; align-items:end; gap:7px; flex-wrap:wrap; }
 .today-treatments .today-date-input { display:grid; gap:3px; color:var(--muted); font-size:11px; font-weight:600; }
 .today-treatments .today-date-input input { min-height:34px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--white); color:var(--ink); font:inherit; }
@@ -205,6 +210,30 @@
   -webkit-line-clamp: 3;
 }
 
+@media(max-width: 1024px) {
+  .today-treatments .today-treatments-heading {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+  .today-treatments .today-treatments-toolbar {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  .today-treatments .today-treatments-hint {
+    flex: 1 1 280px;
+  }
+  .today-treatments .today-treatments-toolbar .list-toolbar-actions {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .today-treatments table {
+    min-width: 760px;
+  }
+  .today-treatments .today-col-signature {
+    width: 195px;
+  }
+}
+
 @media(max-width: 767px) {
   .today-treatments .today-treatments-heading {
     flex-direction: column;
@@ -214,6 +243,125 @@
   .today-treatments .today-treatments-heading h2 {
     font-size: 20px;
     line-height: 1.25;
+  }
+  .today-treatments .today-treatments-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin: 0 0 10px;
+  }
+  .today-treatments .today-treatments-hint {
+    flex: none;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .today-treatments .today-treatments-toolbar .list-toolbar-actions {
+    justify-content: flex-end;
+  }
+  .today-treatments .today-visit {
+    margin: 0 0 12px;
+    border: 1px solid color-mix(in srgb, var(--sage) 20%, var(--line));
+    border-left: 4px solid color-mix(in srgb, var(--sage) 85%, transparent);
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(15, 42, 60, 0.05);
+  }
+  .today-treatments .today-mobile-card-owner {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin-bottom: 3px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--sage);
+  }
+  .today-treatments .today-mobile-card-owner small {
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--sage);
+    background: color-mix(in srgb, var(--white) 85%, transparent);
+    border: 1px solid color-mix(in srgb, var(--sage) 25%, var(--line));
+  }
+  .today-treatments .today-visit + .today-visit > tr:first-child > td,
+  .today-treatments .today-visit > tr:last-child > td {
+    border-top: 0;
+    border-bottom: 0;
+    box-shadow: none;
+  }
+  .today-treatments .today-visit .today-treatment-group,
+  .today-treatments .today-visit .today-treatment-standalone {
+    background: color-mix(in srgb, var(--sage-light) 65%, var(--white));
+    padding: 12px 14px;
+    gap: 6px 8px;
+  }
+  .today-treatments .today-visit .today-treatment-group + .today-treatment-standalone,
+  .today-treatments .today-visit .today-treatment-child + .today-treatment-group,
+  .today-treatments .today-visit .today-treatment-child + .today-treatment-standalone,
+  .today-treatments .today-visit .today-treatment-standalone + .today-treatment-standalone,
+  .today-treatments .today-visit .today-treatment-standalone + .today-treatment-group {
+    border-top: 2px solid color-mix(in srgb, var(--sage) 22%, var(--line));
+  }
+  .today-treatments .today-visit .today-customer-cell {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--sage) 18%, var(--line));
+    padding: 0 0 8px;
+    margin-bottom: 2px;
+    font-size: 15px;
+  }
+  .today-treatments .today-customer-identity {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+  }
+  .today-treatments .today-treatment-group td:not(.today-customer-cell),
+  .today-treatments .today-treatment-standalone td:not(.today-customer-cell) {
+    background: transparent;
+    border-top: 0;
+    padding: 3px 0;
+  }
+  .today-treatments .today-visit tr td[data-label="Ghi chú"] {
+    grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 9px 12px !important;
+    margin: 4px 0;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--white) 82%, transparent);
+    border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  }
+  .today-treatments .today-visit td[data-label="Ghi chú"]::before {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .today-treatments .today-session-note {
+    max-width: none;
+    width: 100%;
+    font-size: 12.5px;
+  }
+  .today-treatments .today-visit td[data-label="Chữ ký khách hàng"] {
+    padding-top: 4px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+  }
+  .today-treatments .today-visit .today-session-signatures {
+    width: auto;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .today-treatments .today-visit .today-treatment-child {
+    padding: 10px 14px;
+    gap: 6px 8px;
+  }
+  .today-treatments .today-treatment-child td[data-label="Dịch vụ"] {
+    padding-left: 0;
   }
   .today-treatments .today-date-picker {
     display: grid;
