@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { useQueryClient } from '@tanstack/react-query'
 import { configureClient } from '../api/client'
 import { getSession, loginRequest } from '../api/resources'
+import { clearSkinBlobCache } from '../utils/skinBlobCache'
 
 const AuthContext = createContext(null)
 const key = 'xuly.session'
@@ -25,7 +26,7 @@ export function AuthProvider({ children }) {
   const logout = useCallback(() => {
     identity.current = {}; current.current = null; pending.current = null
     localStorage.removeItem(key); sessionStorage.removeItem(key); sessionStorage.removeItem('xuly.branch'); sessionStorage.removeItem('solea.session'); sessionStorage.removeItem('solea.branch')
-    setSession(null); setError(null); setStatus('anonymous'); queryClient.clear()
+    setSession(null); setError(null); setStatus('anonymous'); clearSkinBlobCache(); queryClient.clear()
   }, [queryClient])
   const restore = useCallback(() => {
     if (!current.current || pending.current) return pending.current
@@ -62,7 +63,7 @@ export function AuthProvider({ children }) {
     const result = await loginRequest(credentials)
     if (!mounted.current || identity.current !== attempt) return
     if (!allowedUser(result?.data?.user) || !result?.data?.token) throw new Error('Tài khoản này không thuộc ứng dụng quản lý spa.')
-    saveSession(result.data); queryClient.clear(); current.current = result.data; setSession(result.data); setError(null); setStatus('authenticated')
+    saveSession(result.data); clearSkinBlobCache(); queryClient.clear(); current.current = result.data; setSession(result.data); setError(null); setStatus('authenticated')
   }
   const waiting = status === 'checking', failed = status === 'error' || status === 'blocked'
   return <AuthContext.Provider value={{ user: status === 'authenticated' ? session?.user : null, token: session?.token, status, login, logout, retry: restore }}>

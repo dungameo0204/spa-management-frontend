@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getSkinImage } from '../api/resources'
+import { getCachedSkinBlob, setCachedSkinBlob } from '../utils/skinBlobCache'
+import { useAuth } from '../auth/AuthProvider'
 import useDialogFocus from './useDialogFocus'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 export default function SkinImageViewer({ customerId, selection, onClose }) {
+  const { user } = useAuth()
+  const tenantId = user?.tenant_id ?? user?.id ?? 'default'
   const [index, setIndex] = useState(selection.index), [zoom, setZoom] = useState(1), [offset, setOffset] = useState({ x: 0, y: 0 })
   const [source, setSource] = useState(''), [error, setError] = useState(''), [attempt, setAttempt] = useState(0)
   const ref = useRef(null), stageRef = useRef(null), drag = useRef(null)
@@ -28,11 +32,15 @@ export default function SkinImageViewer({ customerId, selection, onClose }) {
     const controller = new AbortController()
     let alive = true, url
     setSource(''); setError('')
-    Promise.resolve(image.file || getSkinImage(customerId, selection.sessionId, image.id, controller.signal)).then(blob => {
-      if (alive) { url = URL.createObjectURL(blob); setSource(url) }
+    const cached = image.file || getCachedSkinBlob(tenantId, customerId, selection.sessionId, image.id)
+    Promise.resolve(cached || getSkinImage(customerId, selection.sessionId, image.id, controller.signal)).then(blob => {
+      if (alive) {
+        if (!cached && image.id) setCachedSkinBlob(tenantId, customerId, selection.sessionId, image.id, blob)
+        url = URL.createObjectURL(blob); setSource(url)
+      }
     }).catch(err => { if (alive && err.name !== 'AbortError') setError(err.message) })
     return () => { alive = false; controller.abort(); if (url) URL.revokeObjectURL(url) }
-  }, [customerId, selection.sessionId, image, attempt])
+  }, [tenantId, customerId, selection.sessionId, image, attempt])
   const changeZoom = value => { setZoom(Math.max(1, Math.min(4, value))); setOffset({ x: 0, y: 0 }) }
   useEffect(() => {
     const stage = stageRef.current

@@ -5,6 +5,20 @@ const JPEG_QUALITY = 0.84
 
 const toBlob = (canvas, type, quality) => new Promise(resolve => canvas.toBlob(resolve, type, quality))
 
+let webpSupported = null
+function supportsWebp() {
+  if (webpSupported !== null) return webpSupported
+  try {
+    const c = document.createElement('canvas')
+    c.width = 1
+    c.height = 1
+    webpSupported = c.toDataURL('image/webp').startsWith('data:image/webp')
+  } catch {
+    webpSupported = false
+  }
+  return webpSupported
+}
+
 const replaceExtension = (name, ext) => {
   const base = String(name || 'photo').replace(/\.[^.]+$/, '')
   return `${base || 'photo'}.${ext}`
@@ -55,12 +69,10 @@ export async function compressImage(file) {
     if (!ctx) return file
     decoded.draw(ctx)
 
-    let blob = await toBlob(canvas, 'image/webp', WEBP_QUALITY)
-    let ext = 'webp'
-    if (!blob || blob.type !== 'image/webp') {
-      blob = await toBlob(canvas, 'image/jpeg', JPEG_QUALITY)
-      ext = 'jpg'
-    }
+    const useWebp = supportsWebp()
+    const mime = useWebp ? 'image/webp' : 'image/jpeg'
+    const ext = useWebp ? 'webp' : 'jpg'
+    const blob = await toBlob(canvas, mime, useWebp ? WEBP_QUALITY : JPEG_QUALITY)
     if (!blob || blob.size === 0 || blob.size >= file.size) return file
     return new File([blob], replaceExtension(file.name, ext), { type: blob.type, lastModified: file.lastModified })
   } catch {

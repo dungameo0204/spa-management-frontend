@@ -9,6 +9,8 @@ import SkinImageViewer from './SkinImageViewer'
 import useDraftGuard from './useDraftGuard'
 import DateInput from './DateInput'
 import { compressImage } from '../utils/compressImage'
+import { getCachedSkinBlob, removeCachedSkinBlob, setCachedSkinBlob } from '../utils/skinBlobCache'
+import { useAuth } from '../auth/AuthProvider'
 
 const IMAGE_EXT_RE = /\.(jpe?g|jfif|png|webp|gif|bmp|heic|heif|avif|tiff?|ico)$/i
 const isAcceptedImage = file => {
@@ -27,7 +29,7 @@ function UploadZone({ onFiles, disabled }) {
   </label>
 }
 
-function ImagePreview({ file, customerId, sessionId, image, onOpen }) {
+function ImagePreview({ tenantId, file, customerId, sessionId, image, onOpen }) {
   const [source, setSource] = useState(''), [error, setError] = useState(''), [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let alive = true, url
@@ -35,36 +37,97 @@ function ImagePreview({ file, customerId, sessionId, image, onOpen }) {
     setSource(''); setError('')
     const load = async () => {
       try {
-        const blob = file || await getSkinImage(customerId, sessionId, image.id, controller.signal)
+        const cached = file || getCachedSkinBlob(tenantId, customerId, sessionId, image?.id)
+        const blob = cached || await getSkinImage(customerId, sessionId, image.id, controller.signal)
         if (!alive) return
+        if (!cached && image?.id) setCachedSkinBlob(tenantId, customerId, sessionId, image.id, blob)
         url = URL.createObjectURL(blob); setSource(url)
       } catch (err) { if (alive && err.name !== 'AbortError') setError(err.message) }
     }
     load()
     return () => { alive = false; controller.abort(); if (url) URL.revokeObjectURL(url) }
-  }, [file, customerId, sessionId, image?.id, attempt])
+  }, [tenantId, file, customerId, sessionId, image?.id, attempt])
   const name = file?.name || image?.original_filename || 'Ảnh da'
   if (error) return <button type="button" className="skin-image-error" onClick={() => setAttempt(value => value + 1)} title={error}>Không tải được ảnh · Thử lại</button>
   return <button type="button" className="skin-thumbnail" disabled={!source} onClick={() => onOpen({ source, name })} aria-label={`Xem ảnh ${name}`}>{source ? <img src={source} alt={name} loading="lazy" onError={() => setError('Ảnh hỏng hoặc không đọc được')} /> : <span>Đang tải ảnh…</span>}</button>
 }
 
 export default function SkinImageAlbum({ customerId }) {
+  const { user } = useAuth()
+  const tenantId = user?.tenant_id ?? user?.id ?? 'default'
   const qc = useQueryClient(), [page, setPage] = useState(1), [editor, setEditor] = useState(null), [files, setFiles] = useState([]), [warning, setWarning] = useState(''), [notice, setNotice] = useState(''), [removal, setRemoval] = useState(null), [viewer, setViewer] = useState(null)
   const lock = useRef(false)
   const albumRef = useRef(null)
+  const precompressedRef = useRef(new WeakMap())
+  const queueRef = useRef({ active: 0, pending: [] })
+  const runQueued = task => new Promise((resolve, reject) => {
+    const start = () => {
+      queueRef.current.active++
+      Promise.resolve().then(task).then(resolve, reject).finally(() => {
+        queueRef.current.active--
+        const next = queueRef.current.pending.shift()
+        if (next) next()
+      })
+    }
+    if (queueRef.current.active < 2) start()
+    else queueRef.current.pending.push(start)
+  })
+  const getPrepared = file => {
+    let promise = precompressedRef.current.get(file)
+    if (!promise) {
+      promise = runQueued(() => compressImage(file))
+      precompressedRef.current.set(file, promise)
+    }
+    return promise
+  }
   const query = useQuery({ queryKey: ['skin-images', customerId, page], queryFn: () => listSkinSessions(customerId, page), retry: false })
   const mutation = useMutation({
     mutationFn: async action => {
-      if (action.type === 'delete') return action.imageId == null ? deleteSkinSession(customerId, action.sessionId) : deleteSkinImage(customerId, action.sessionId, action.imageId)
-      if (editor.mode === 'edit') return saveSkinSession(customerId, editor.id, { captured_date: editor.date, note: editor.note.trim() || null })
-      const prepared = await Promise.all(files.map(compressImage))
+      if (action.type === 'delete') {
+        const res = action.imageId == null ? await deleteSkinSession(customerId, action.sessionId) : await deleteSkinImage(customerId, action.sessionId, action.imageId)
+        return { kind: 'delete', action, res }
+      }
+      if (editor.mode === 'edit') {
+        const res = await saveSkinSession(customerId, editor.id, { captured_date: editor.date, note: editor.note.trim() || null })
+        return { kind: 'edit', res }
+      }
+      const prepared = await Promise.all(files.map(getPrepared))
       const body = new FormData()
       prepared.forEach(file => body.append('images', file))
-      if (editor.mode === 'append') return appendSkinImages(customerId, editor.id, body)
+      if (editor.mode === 'append') {
+        const res = await appendSkinImages(customerId, editor.id, body)
+        return { kind: 'append', sessionId: editor.id, prepared, res }
+      }
       body.append('captured_date', editor.date); body.append('note', editor.note.trim())
-      return saveSkinSession(customerId, null, body)
+      const res = await saveSkinSession(customerId, null, body)
+      return { kind: 'create', date: editor.date, note: editor.note.trim() || null, prepared, res }
     },
-    onSuccess: async () => { setEditor(null); setFiles([]); setRemoval(null); setViewer(null); setWarning(''); setNotice('Đã lưu thay đổi album ảnh.'); await qc.invalidateQueries({ queryKey: ['skin-images', customerId] }) },
+    onSuccess: outcome => {
+      if (outcome?.kind === 'delete') {
+        removeCachedSkinBlob(tenantId, customerId, outcome.action.sessionId, outcome.action.imageId)
+      } else if (outcome?.kind === 'create' || outcome?.kind === 'append') {
+        const uploaded = outcome.res?.data?.images || []
+        const sessionId = outcome.res?.data?.sessionId ?? outcome.sessionId
+        uploaded.forEach((img, idx) => {
+          if (img?.id != null && outcome.prepared[idx]) setCachedSkinBlob(tenantId, customerId, sessionId, img.id, outcome.prepared[idx])
+        })
+        if (sessionId && uploaded.length) {
+          qc.setQueryData(['skin-images', customerId, page], current => {
+            if (!current || !Array.isArray(current.data)) return current
+            if (outcome.kind === 'append') {
+              return { ...current, data: current.data.map(s => s.id === sessionId ? { ...s, images: [...(s.images || []), ...uploaded] } : s) }
+            }
+            if (page === 1) {
+              const nextSession = { id: sessionId, customer_id: customerId, captured_date: outcome.date, note: outcome.note, images: uploaded }
+              return { ...current, total: (current.total || 0) + 1, data: [nextSession, ...current.data.filter(s => s.id !== sessionId)] }
+            }
+            return current
+          })
+        }
+      }
+      setEditor(null); setFiles([]); setRemoval(null); setViewer(null); setWarning(''); setNotice('Đã lưu thay đổi album ảnh.')
+      void qc.invalidateQueries({ queryKey: ['skin-images', customerId] })
+    },
     onError: error => { setWarning(`${error.message} Nếu kết nối bị ngắt, hãy tải lại album để kiểm tra trước khi gửi lại.`) },
     onSettled: () => { lock.current = false },
   })
@@ -79,8 +142,15 @@ export default function SkinImageAlbum({ customerId }) {
     if (!selected.length) return
     if (selected.some(file => !isAcceptedImage(file))) return setWarning('Chọn 1–10 ảnh hợp lệ (không hỗ trợ SVG); mỗi ảnh không quá 10 MB và không rỗng.')
     const combined = [...files]
-    selected.forEach(file => { if (!combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified)) combined.push(file) })
+    const added = []
+    selected.forEach(file => {
+      if (!combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified)) {
+        combined.push(file)
+        added.push(file)
+      }
+    })
     if (combined.length > 10) return setWarning('Mỗi lượt lưu tối đa 10 ảnh mới. Các ảnh đã chọn vẫn được giữ lại; hãy lưu trước rồi thêm tiếp.')
+    added.forEach(file => { void getPrepared(file) })
     setFiles(combined); setWarning('')
   }
   const submit = event => {
@@ -96,7 +166,7 @@ export default function SkinImageAlbum({ customerId }) {
     const existing = session?.images || []
     setViewer({ sessionId: session?.id, images: [...existing, ...files.map(file => ({ file }))], index: existing.length + index })
   }
-  const pendingImages = files.map((file, index) => <div className="skin-image-card is-pending" key={`${file.name}-${file.size}-${file.lastModified}`}><ImagePreview file={file} onOpen={() => openPending(index)} /><span className="skin-pending-badge">Chưa lưu</span><button type="button" className="skin-remove-pending" disabled={mutation.isPending} aria-label={`Bỏ ảnh ${index + 1}`} onClick={() => { setViewer(null); setFiles(current => current.filter((_, position) => position !== index)) }}><X size={15} /></button><small className="skin-image-name" title={file.name}>{file.name}</small></div>)
+  const pendingImages = files.map((file, index) => <div className="skin-image-card is-pending" key={`${file.name}-${file.size}-${file.lastModified}`}><ImagePreview tenantId={tenantId} file={file} onOpen={() => openPending(index)} /><span className="skin-pending-badge">Chưa lưu</span><button type="button" className="skin-remove-pending" disabled={mutation.isPending} aria-label={`Bỏ ảnh ${index + 1}`} onClick={() => { setViewer(null); setFiles(current => current.filter((_, position) => position !== index)) }}><X size={15} /></button><small className="skin-image-name" title={file.name}>{file.name}</small></div>)
   const editorForm = (inline = false) => <form className={`skin-editor ${inline ? 'is-inline' : ''}`} onSubmit={submit}><fieldset disabled={mutation.isPending}>
     {warning && <p role="alert" className="form-alert">{warning}</p>}
     {editor.mode !== 'append' && <div className="skin-metadata"><label className="field">Ngày chụp<DateInput aria-label="Ngày chụp" required min="1000-01-01" max={today()} value={editor.date} onChange={date => setEditor({ ...editor, date })} /></label><label className="field">Ghi chú lần chụp<textarea rows={2} placeholder="Trước / sau điều trị, tình trạng da…" value={editor.note} onChange={event => setEditor({ ...editor, note: event.target.value })} /></label></div>}
@@ -109,7 +179,7 @@ export default function SkinImageAlbum({ customerId }) {
     {editor?.mode === 'create' && editorForm()}
     {query.isPending && <p role="status">Đang tải album…</p>}{query.isError && <div className="form-alert" role="alert">Không tải được album: {query.error.message}<button type="button" className="text-action" onClick={() => query.refetch()}>Tải lại album</button></div>}
     {query.isSuccess && !query.data.data.length && <p className="small-muted">Chưa có lần chụp nào.</p>}
-    {query.data?.data.map(session => <article className="skin-session" key={session.id}><div className="skin-session-heading"><h4>{formatSpaDate(session.captured_date)} <small>· {session.images?.length || 0} ảnh</small></h4></div>{session.note && <p className="skin-note">{session.note}</p>}<div className="skin-image-grid">{session.images?.map(image => <div className="skin-image-card" key={image.id}><ImagePreview customerId={customerId} sessionId={session.id} image={image} onOpen={() => setViewer({ sessionId: session.id, images: [...session.images, ...(editor?.mode === 'append' && editor.id === session.id ? files.map(file => ({ file })) : [])], index: session.images.indexOf(image) })} /><button type="button" className="skin-delete-image" disabled={mutation.isPending || Boolean(editor)} onClick={() => { setWarning(''); setRemoval({ type: 'delete', sessionId: session.id, imageId: image.id }) }} aria-label={`Xóa ảnh ${image.original_filename}`}>Xóa ảnh</button></div>)}{editor?.mode === 'append' && editor.id === session.id && pendingImages}</div>
+    {query.data?.data.map(session => <article className="skin-session" key={session.id}><div className="skin-session-heading"><h4>{formatSpaDate(session.captured_date)} <small>· {session.images?.length || 0} ảnh</small></h4></div>{session.note && <p className="skin-note">{session.note}</p>}<div className="skin-image-grid">{session.images?.map(image => <div className="skin-image-card" key={image.id}><ImagePreview tenantId={tenantId} customerId={customerId} sessionId={session.id} image={image} onOpen={() => setViewer({ sessionId: session.id, images: [...session.images, ...(editor?.mode === 'append' && editor.id === session.id ? files.map(file => ({ file })) : [])], index: session.images.indexOf(image) })} /><button type="button" className="skin-delete-image" disabled={mutation.isPending || Boolean(editor)} onClick={() => { setWarning(''); setRemoval({ type: 'delete', sessionId: session.id, imageId: image.id }) }} aria-label={`Xóa ảnh ${image.original_filename}`}>Xóa ảnh</button></div>)}{editor?.mode === 'append' && editor.id === session.id && pendingImages}</div>
       {editor?.id === session.id && editorForm(true)}
       <div className="skin-actions skin-session-actions"><button type="button" className="text-action" disabled={mutation.isPending || Boolean(editor)} onClick={() => openEditor('append', session)}><ImagePlus size={15} /> Thêm ảnh</button><button type="button" className="text-action" disabled={mutation.isPending || Boolean(editor)} onClick={() => openEditor('edit', session)}>Sửa lần chụp</button><button type="button" className="text-action skin-delete-session" disabled={mutation.isPending || Boolean(editor)} onClick={() => { setWarning(''); setRemoval({ type: 'delete', sessionId: session.id }) }}>Xóa lần chụp</button></div></article>)}
     {(page > 1 || query.data?.totalPages > 1) && <nav className="skin-actions" aria-label="Phân trang album"><button type="button" className="btn secondary" disabled={page === 1 || query.isFetching || mutation.isPending || Boolean(editor)} onClick={() => setPage(page - 1)}>Trước</button><span>Trang {page} / {query.data?.totalPages || page}</span><button type="button" className="btn secondary" disabled={!query.data || page >= query.data.totalPages || query.isFetching || mutation.isPending || Boolean(editor)} onClick={() => setPage(page + 1)}>Sau</button></nav>}
