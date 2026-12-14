@@ -8,6 +8,7 @@ import { ImagePlus, UploadCloud, X } from 'lucide-react'
 import SkinImageViewer from './SkinImageViewer'
 import useDraftGuard from './useDraftGuard'
 import DateInput from './DateInput'
+import { compressImage } from '../utils/compressImage'
 
 const IMAGE_EXT_RE = /\.(jpe?g|jfif|png|webp|gif|bmp|heic|heif|avif|tiff?|ico)$/i
 const isAcceptedImage = file => {
@@ -56,8 +57,9 @@ export default function SkinImageAlbum({ customerId }) {
     mutationFn: async action => {
       if (action.type === 'delete') return action.imageId == null ? deleteSkinSession(customerId, action.sessionId) : deleteSkinImage(customerId, action.sessionId, action.imageId)
       if (editor.mode === 'edit') return saveSkinSession(customerId, editor.id, { captured_date: editor.date, note: editor.note.trim() || null })
+      const prepared = await Promise.all(files.map(compressImage))
       const body = new FormData()
-      files.forEach(file => body.append('images', file))
+      prepared.forEach(file => body.append('images', file))
       if (editor.mode === 'append') return appendSkinImages(customerId, editor.id, body)
       body.append('captured_date', editor.date); body.append('note', editor.note.trim())
       return saveSkinSession(customerId, null, body)
