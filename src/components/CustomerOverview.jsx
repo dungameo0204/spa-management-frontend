@@ -1,12 +1,14 @@
 import DebtAmount from './DebtAmount'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { HandCoins, Images } from 'lucide-react'
 import { getCustomerOverview, undoTreatmentExecution } from '../api/resources'
 import { formatCurrency, formatSpaDate } from '../utils/format'
 import { useBranch } from './AppShell'
 import { useAuth } from '../auth/AuthProvider'
 import TreatmentCardPanel from './TreatmentCardPanel'
 import DetailNote from './DetailNote'
+import SkinImageAlbum from './SkinImageAlbum'
 import { isTreatmentComplete } from '../utils/todayTreatments'
 import './CustomerOverview.css'
 import { useBranchCatalog, useProductCatalog } from '../hooks/useProductCatalog'
@@ -19,7 +21,7 @@ export default function CustomerOverview({ customerId, overview, onOverview }) {
   if (!overview) return <p>Đang tải lịch sử khách hàng...</p>
   const { customer, timeline = [] } = overview
   return <section className="customer-overview">
-    <div className="customer-identity"><strong>{customer.fullname}</strong><span>{customer.phone_number}</span><span>{customer.address || 'Chưa có địa chỉ'}</span><span>Ví: {formatCurrency(customer.wallet_balance)}</span><span>Nợ: <DebtAmount value={customer.total_debt} /></span>{Number(customer.total_debt) > 0 && <Link className="btn secondary customer-collect-debt" to={`/debts?customerId=${encodeURIComponent(customer.id)}`}>Thu nợ</Link>}</div>
+    <div className="customer-identity"><strong>{customer.fullname}</strong><span>{customer.phone_number}</span><span>{customer.address || 'Chưa có địa chỉ'}</span><span>Ví: {formatCurrency(customer.wallet_balance)}</span><span>Nợ: <DebtAmount value={customer.total_debt} /></span><div className="customer-identity-actions"><button type="button" className="btn customer-jump-album" onClick={() => document.getElementById('customer-skin-album')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Images size={15} />Ảnh da</button>{Number(customer.total_debt) > 0 && <Link className="btn customer-collect-debt" to={`/debts?customerId=${encodeURIComponent(customer.id)}`}><HandCoins size={15} />Thu nợ</Link>}</div></div>
     <DetailNote note={customer.note} />
     <div className="customer-overview-columns"><div className="customer-timeline customer-panel">
     {message && <p role={messageType === 'error' ? 'alert' : 'status'} className={messageType === 'error' ? 'form-alert' : 'success-alert'}>{message}</p>}
@@ -58,6 +60,6 @@ export default function CustomerOverview({ customerId, overview, onOverview }) {
         />}
       </div></div>
     })}
-    </div></div>
+    </div><aside id="customer-skin-album" className="customer-profile-column"><SkinImageAlbum customerId={customer.id} /></aside></div>
   </section>
 }

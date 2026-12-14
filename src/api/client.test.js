@@ -31,4 +31,18 @@ describe('API client', () => {
     expect(expired).not.toHaveBeenCalled()
     expect(fetch.mock.calls[0][1].headers.Authorization).toBeUndefined()
   })
+  it('hỗ trợ upload FormData không ép Content-Type JSON và tải phản hồi dạng blob', async () => {
+    const form = new FormData()
+    form.append('captured_date', '2026-12-14')
+    fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: { sessionId: 1 } }) })
+    await request('/api/customers/1/skin-image-sessions', { method: 'POST', body: form })
+    const [, uploadInit] = fetch.mock.calls[0]
+    expect(uploadInit.body).toBe(form)
+    expect(uploadInit.headers['Content-Type']).toBeUndefined()
+
+    const fakeBlob = new Blob(['img'], { type: 'image/png' })
+    fetch.mockResolvedValueOnce({ ok: true, blob: async () => fakeBlob })
+    const result = await request('/api/customers/1/skin-image-sessions/1/images/2/file', { responseType: 'blob' })
+    expect(result).toBe(fakeBlob)
+  })
 })

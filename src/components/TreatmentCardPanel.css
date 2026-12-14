@@ -719,12 +719,26 @@
   font-weight: 700 !important;
 }
 .treatment-customers .treatment-service-badge:hover { background: #c9e9d5 !important; border-color: #70af8b !important; }
+.treatment-close-action .close-label-short { display: none; }
 @media (max-width: 600px) {
+  .treatment-close-action .close-label-full { display: none; }
+  .treatment-close-action .close-label-short { display: inline; }
   .treatment-root-panel.treatment-card-item .treatment-parent-heading { flex-wrap: wrap; }
   .treatment-root-panel .treatment-parent-actions.is-drawer-actions {
-    grid-template-columns: 90px 80px 125px !important;
-    flex-basis: 307px !important;
-    width: 307px !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    gap: 6px !important;
+  }
+  .treatment-root-panel .treatment-parent-actions.is-drawer-actions > * {
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 0 6px !important;
+    font-size: 12px !important;
+    justify-content: center !important;
+    text-align: center !important;
   }
 }
 

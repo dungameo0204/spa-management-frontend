@@ -73,7 +73,8 @@ export default function TreatmentCardPanel({ card, branchId, showHistory = false
         ) : null}
         {canCloseTreatment(current) && !current.parent_treatment_id && ['MANAGER', 'STAFF'].includes(user.system_role) ? (
           <button className="text-action treatment-close-action" aria-label="Kết thúc liệu trình" disabled={!embedded && !detail.isSuccess} onClick={() => setClosing(true)}>
-            Kết thúc liệu trình
+            <span className="close-label-full">Kết thúc liệu trình</span>
+            <span className="close-label-short" aria-hidden="true">Kết thúc</span>
           </button>
         ) : null}
       </div>

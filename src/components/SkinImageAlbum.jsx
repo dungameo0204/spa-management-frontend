@@ -9,11 +9,20 @@ import SkinImageViewer from './SkinImageViewer'
 import useDraftGuard from './useDraftGuard'
 import DateInput from './DateInput'
 
+const IMAGE_EXT_RE = /\.(jpe?g|jfif|png|webp|gif|bmp|heic|heif|avif|tiff?|ico)$/i
+const isAcceptedImage = file => {
+  if (!file || file.size === 0 || file.size > 10485760) return false
+  const type = String(file.type || '').toLowerCase()
+  if (type === 'image/svg+xml') return false
+  if (type.startsWith('image/')) return true
+  return (!type || type === 'application/octet-stream') && IMAGE_EXT_RE.test(file.name || '')
+}
+
 function UploadZone({ onFiles, disabled }) {
   const [dragging, setDragging] = useState(false)
   return <label className={`skin-dropzone ${dragging ? 'is-dragging' : ''}`} onDragOver={event => { event.preventDefault(); if (!disabled) setDragging(true) }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false) }} onDrop={event => { event.preventDefault(); setDragging(false); if (!disabled) onFiles(Array.from(event.dataTransfer.files)) }}>
-    <input aria-label="Chọn ảnh" type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={disabled} onChange={event => { onFiles(Array.from(event.target.files || [])); event.target.value = '' }} />
-    <UploadCloud size={23} /><span><strong>Chọn ảnh hoặc kéo thả vào đây</strong><small>JPEG, PNG, WebP · tối đa 10 MiB/ảnh · 10 ảnh/lượt lưu</small></span><span className="skin-pick-label">Chọn ảnh</span>
+    <input aria-label="Chọn ảnh" type="file" multiple accept="image/*" disabled={disabled} onChange={event => { onFiles(Array.from(event.target.files || [])); event.target.value = '' }} />
+    <UploadCloud size={23} /><span><strong>Chọn ảnh hoặc kéo thả vào đây</strong><small>Hỗ trợ mọi định dạng ảnh (JPG, PNG, WebP, HEIC…) · tối đa 10 MB/ảnh · 10 ảnh/lượt lưu</small></span><span className="skin-pick-label">Chọn ảnh</span>
   </label>
 }
 
@@ -66,7 +75,7 @@ export default function SkinImageAlbum({ customerId }) {
   const openEditor = (mode, session) => { const date = dateOnly(session?.captured_date) || today(), note = session?.note || ''; setEditor({ mode, id: session?.id, date, note, initialDate: date, initialNote: note }); setFiles([]); setWarning(''); setNotice('') }
   const selectFiles = selected => {
     if (!selected.length) return
-    if (selected.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10485760 || file.size === 0)) return setWarning('Chọn 1–10 ảnh JPEG, PNG hoặc WebP; mỗi ảnh không quá 10 MiB và không rỗng.')
+    if (selected.some(file => !isAcceptedImage(file))) return setWarning('Chọn 1–10 ảnh hợp lệ (không hỗ trợ SVG); mỗi ảnh không quá 10 MB và không rỗng.')
     const combined = [...files]
     selected.forEach(file => { if (!combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified)) combined.push(file) })
     if (combined.length > 10) return setWarning('Mỗi lượt lưu tối đa 10 ảnh mới. Các ảnh đã chọn vẫn được giữ lại; hãy lưu trước rồi thêm tiếp.')
