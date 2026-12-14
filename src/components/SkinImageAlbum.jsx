@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { appendSkinImages, deleteSkinImage, deleteSkinSession, getSkinImage, listSkinSessions, saveSkinSession } from '../api/resources'
+import { deleteSkinImage, deleteSkinSession, getSkinImage, listSkinSessions, saveSkinSession } from '../api/resources'
 import { dateOnly, formatSpaDate, today } from '../utils/format'
 import { validateCustomerBirthDate } from '../utils/validation'
 import ConfirmDialog from './ConfirmDialog'
-import { ImagePlus, UploadCloud, X } from 'lucide-react'
+import { ImagePlus, Loader2, UploadCloud, X } from 'lucide-react'
 import SkinImageViewer from './SkinImageViewer'
 import useDraftGuard from './useDraftGuard'
 import DateInput from './DateInput'
 import { compressImage } from '../utils/compressImage'
 import { getCachedSkinBlob, removeCachedSkinBlob, setCachedSkinBlob } from '../utils/skinBlobCache'
+import { enqueueSkinUpload, useSkinUploadJobs } from '../utils/skinUploadQueue'
 import { useAuth } from '../auth/AuthProvider'
 
 const IMAGE_EXT_RE = /\.(jpe?g|jfif|png|webp|gif|bmp|heic|heif|avif|tiff?|ico)$/i
@@ -49,12 +50,14 @@ function ImagePreview({ tenantId, file, customerId, sessionId, image, onOpen }) 
   }, [tenantId, file, customerId, sessionId, image?.id, attempt])
   const name = file?.name || image?.original_filename || 'Ảnh da'
   if (error) return <button type="button" className="skin-image-error" onClick={() => setAttempt(value => value + 1)} title={error}>Không tải được ảnh · Thử lại</button>
-  return <button type="button" className="skin-thumbnail" disabled={!source} onClick={() => onOpen({ source, name })} aria-label={`Xem ảnh ${name}`}>{source ? <img src={source} alt={name} loading="lazy" onError={() => setError('Ảnh hỏng hoặc không đọc được')} /> : <span>Đang tải ảnh…</span>}</button>
+  return <button type="button" className="skin-thumbnail" disabled={!source} onClick={() => onOpen({ source, name })} aria-label={`Xem ảnh ${name}`}>{source ? <img src={source} alt={name} loading="lazy" decoding="async" onError={() => setError('Ảnh hỏng hoặc không đọc được')} /> : <span>Đang tải ảnh…</span>}</button>
 }
 
-export default function SkinImageAlbum({ customerId }) {
+export default function SkinImageAlbum({ customerId, customerName = '' }) {
   const { user } = useAuth()
   const tenantId = user?.tenant_id ?? user?.id ?? 'default'
+  const uploadJobs = useSkinUploadJobs()
+  const activeUploads = uploadJobs.filter(job => Number(job.customerId) === Number(customerId) && (job.status === 'uploading' || job.status === 'queued'))
   const qc = useQueryClient(), [page, setPage] = useState(1), [editor, setEditor] = useState(null), [files, setFiles] = useState([]), [warning, setWarning] = useState(''), [notice, setNotice] = useState(''), [removal, setRemoval] = useState(null), [viewer, setViewer] = useState(null)
   const lock = useRef(false)
   const albumRef = useRef(null)
@@ -91,39 +94,11 @@ export default function SkinImageAlbum({ customerId }) {
         const res = await saveSkinSession(customerId, editor.id, { captured_date: editor.date, note: editor.note.trim() || null })
         return { kind: 'edit', res }
       }
-      const prepared = await Promise.all(files.map(getPrepared))
-      const body = new FormData()
-      prepared.forEach(file => body.append('images', file))
-      if (editor.mode === 'append') {
-        const res = await appendSkinImages(customerId, editor.id, body)
-        return { kind: 'append', sessionId: editor.id, prepared, res }
-      }
-      body.append('captured_date', editor.date); body.append('note', editor.note.trim())
-      const res = await saveSkinSession(customerId, null, body)
-      return { kind: 'create', date: editor.date, note: editor.note.trim() || null, prepared, res }
+      return null
     },
     onSuccess: outcome => {
       if (outcome?.kind === 'delete') {
         removeCachedSkinBlob(tenantId, customerId, outcome.action.sessionId, outcome.action.imageId)
-      } else if (outcome?.kind === 'create' || outcome?.kind === 'append') {
-        const uploaded = outcome.res?.data?.images || []
-        const sessionId = outcome.res?.data?.sessionId ?? outcome.sessionId
-        uploaded.forEach((img, idx) => {
-          if (img?.id != null && outcome.prepared[idx]) setCachedSkinBlob(tenantId, customerId, sessionId, img.id, outcome.prepared[idx])
-        })
-        if (sessionId && uploaded.length) {
-          qc.setQueryData(['skin-images', customerId, page], current => {
-            if (!current || !Array.isArray(current.data)) return current
-            if (outcome.kind === 'append') {
-              return { ...current, data: current.data.map(s => s.id === sessionId ? { ...s, images: [...(s.images || []), ...uploaded] } : s) }
-            }
-            if (page === 1) {
-              const nextSession = { id: sessionId, customer_id: customerId, captured_date: outcome.date, note: outcome.note, images: uploaded }
-              return { ...current, total: (current.total || 0) + 1, data: [nextSession, ...current.data.filter(s => s.id !== sessionId)] }
-            }
-            return current
-          })
-        }
       }
       setEditor(null); setFiles([]); setRemoval(null); setViewer(null); setWarning(''); setNotice('Đã lưu thay đổi album ảnh.')
       void qc.invalidateQueries({ queryKey: ['skin-images', customerId] })
@@ -158,7 +133,23 @@ export default function SkinImageAlbum({ customerId }) {
     if (editor.mode !== 'append' && (!editor.date || validateCustomerBirthDate(editor.date, today()))) return setWarning('Ngày chụp phải hợp lệ và không ở tương lai.')
     if (new TextEncoder().encode(editor.note.trim()).length > 65535) return setWarning('Ghi chú tối đa 65535 byte UTF-8.')
     if (editor.mode !== 'edit' && !files.length) return setWarning('Vui lòng chọn ít nhất một ảnh.')
-    run({ type: 'save' })
+    if (editor.mode === 'edit') {
+      run({ type: 'save' })
+      return
+    }
+    enqueueSkinUpload({
+      tenantId,
+      customerId,
+      customerName,
+      mode: editor.mode,
+      sessionId: editor.id,
+      date: editor.date,
+      note: editor.note.trim(),
+      files,
+      preparedPromises: files.map(getPrepared),
+      queryClient: qc,
+    })
+    setEditor(null); setFiles([]); setViewer(null); setWarning(''); setNotice('')
   }
   const cancelEditor = () => guard.request(() => { setEditor(null); setFiles([]); setWarning(''); setViewer(null) })
   const openPending = index => {
@@ -176,6 +167,7 @@ export default function SkinImageAlbum({ customerId }) {
   return <section ref={albumRef} className="skin-album customer-panel" aria-label="Album ảnh da">
     <div className="customer-panel-heading"><div><h3>Album ảnh da</h3><p className="skin-album-caption">Theo dõi thay đổi qua từng lần chụp</p></div><button type="button" className="btn secondary" disabled={mutation.isPending || Boolean(editor)} onClick={() => openEditor('create')}><ImagePlus size={16} />Thêm lần chụp</button></div>
     {notice && <p role="status" className="success-alert">{notice}</p>}{warning && !editor && !removal && <p role="alert" className="form-alert">{warning}</p>}
+    {activeUploads.map(job => <div key={job.id} className="skin-uploading-banner" role="status"><Loader2 size={16} className="is-spinning" aria-hidden="true" /><span>{job.status === 'queued' ? `Đang chờ tải ${job.fileCount} ảnh…` : `Đang tải ${job.fileCount} ảnh lên máy chủ…`} Bạn có thể đóng bảng khách hàng hoặc chuyển mục; vui lòng giữ trang ứng dụng mở.</span></div>)}
     {editor?.mode === 'create' && editorForm()}
     {query.isPending && <p role="status">Đang tải album…</p>}{query.isError && <div className="form-alert" role="alert">Không tải được album: {query.error.message}<button type="button" className="text-action" onClick={() => query.refetch()}>Tải lại album</button></div>}
     {query.isSuccess && !query.data.data.length && <p className="small-muted">Chưa có lần chụp nào.</p>}

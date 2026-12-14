@@ -60,6 +60,6 @@ export default function CustomerOverview({ customerId, overview, onOverview }) {
         />}
       </div></div>
     })}
-    </div><aside id="customer-skin-album" className="customer-profile-column"><SkinImageAlbum customerId={customer.id} /></aside></div>
+    </div><aside id="customer-skin-album" className="customer-profile-column"><SkinImageAlbum customerId={customer.id} customerName={customer.fullname} /></aside></div>
   </section>
 }

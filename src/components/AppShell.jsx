@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { listResource } from '../api/resources'
 import InstallPrompt from './InstallPrompt'
 import OfflineNotice from './OfflineNotice'
+import SkinUploadToast from './SkinUploadToast'
 import { useTheme } from './ThemeProvider'
 
 const BranchContext = createContext(null)
@@ -21,7 +22,7 @@ export default function AppShell() {
   const [branchMenuOpen, setBranchMenuOpen] = useState(false)
   const location = useLocation()
   const manager = user.system_role === 'MANAGER'
-  const { data: branches } = useQuery({ queryKey: ['branches', 'selector'], queryFn: () => listResource('branches', {}, 1, 100), enabled: manager })
+  const { data: branches } = useQuery({ queryKey: ['branches', 'selector'], queryFn: () => listResource('branches', {}, 1, 100), enabled: manager, staleTime: 5 * 60_000 })
   const branch = resolveBranch(user, selected)
   const links = routes.filter(item => !item.permission || canAccess(user, item.permission))
   const active = routes.find(item => item.path === (location.pathname === '/customer-bookings' ? '/bookings' : location.pathname))
@@ -45,6 +46,7 @@ export default function AppShell() {
       {open && <button className="backdrop" aria-label="Đóng menu" onClick={() => setOpen(false)} />}
       <div className="workspace"><header className="topbar"><button className="menu-trigger" aria-label="Mở menu" onClick={() => setOpen(true)}><Menu size={22} /></button><div className="topbar-title"><span>KHÔNG GIAN QUẢN LÝ</span><strong>{active?.label || 'Xuly'}</strong></div><div className="topbar-actions">{manager ? <div className="branch-picker"><button type="button" className="branch-picker-trigger" aria-label="Chọn chi nhánh" aria-expanded={branchMenuOpen} aria-controls="branch-picker-options" onClick={() => setBranchMenuOpen(value => !value)}><span className="branch-picker-label">Cơ sở</span><strong>{branches?.data?.find(b => String(b.id) === selected)?.name || 'Tất cả chi nhánh'}</strong><ChevronDown size={16} aria-hidden="true" /></button>{branchMenuOpen && <div className="branch-picker-options" id="branch-picker-options" aria-label="Cơ sở"><button type="button" aria-current={!selected ? 'true' : undefined} onClick={() => selectBranch('')}>Tất cả chi nhánh</button>{branches?.data?.map(b => <button type="button" key={b.id} aria-current={String(b.id) === selected ? 'true' : undefined} onClick={() => selectBranch(b.id)}>{b.name}</button>)}</div>}</div> : <span className="branch-name">Cơ sở của bạn</span>}<div className="avatar" title={user.fullname}>{user.fullname?.trim()?.[0]?.toUpperCase() || 'X'}</div></div></header><OfflineNotice /><main className="main-content"><Outlet /></main></div>
       <nav className="mobile-nav" aria-label="Điều hướng nhanh">{links.filter(item => item.group === 'main').map(({ path, icon: Icon, label }) => <NavLink key={path} to={path} end={path === '/'}><Icon size={21} /><span>{label}</span></NavLink>)}<button onClick={() => setOpen(true)}><MoreHorizontal size={22} /><span>Thêm</span></button></nav>
+      <SkinUploadToast />
     </div>
   </BranchContext.Provider>
 }
