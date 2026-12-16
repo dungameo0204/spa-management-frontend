@@ -3,6 +3,8 @@ import { fieldLabels, isMoneyField, labelFor } from './fieldLabels'
 import { groupCommissionRows } from './commissionReport'
 import { addTableSheet, downloadWorkbook } from './exportTable'
 import { dailyRevenueColumns } from './dailyRevenue'
+import { formatSpaDate } from './format'
+import { paymentMethodLabel } from './paymentMethods'
 
 const kinds = { invoices: 'Hóa đơn', debt_payments: 'Thu nợ', wallet_logs: 'Nạp ví', expenses: 'Phiếu chi', inventory_imports: 'Nhập kho', commissions: 'Công ca', consultants: 'Tư vấn' }
 const incomeFields = { invoices: 'total_amount', debt_payments: 'amount', wallet_logs: 'paid_amount', expenses: 'amount', inventory_imports: 'total_amount', commissions: 'commission_amount', consultants: 'revenue_amount' }
@@ -39,9 +41,25 @@ export async function createReportWorkbook(range, commissionsOnly = false) {
     sheet.addRow(['Tổng tiền toàn kỳ', numeric(totalAmount), 'Số dòng/nhóm', rows.length])
     sheet.getCell('B3').numFmt = '#,##0" đ"'
     sheet.addRow([])
-    const keys = people ? ['staff_name', 'branch_name', 'record_count', 'total_amount'] : ['id', ...new Set(rows.flatMap(row => Object.keys(row)))].filter((key, index) => index === 0 || (key !== 'id' && fieldLabels[key] && !key.endsWith('_id') && !['created_by', 'updated_by', 'deleted_at'].includes(key)))
-    sheet.addRow(keys.map(labelFor))
-    for (const row of rows) sheet.addRow(keys.map(key => isMoneyField(key) || key === 'total_amount' ? numeric(row[key]) : safeCell(row[key] ?? '')))
+    const isDebtPayments = kind === 'debt_payments'
+    const keys = people
+      ? ['staff_name', 'branch_name', 'record_count', 'total_amount']
+      : isDebtPayments
+        ? ['customer_name', 'invoice_id', 'payment_date', 'note', 'payment_method', 'amount', 'collection_branch_name']
+        : ['id', ...new Set(rows.flatMap(row => Object.keys(row)))].filter((key, index) => index === 0 || (key !== 'id' && fieldLabels[key] && !key.endsWith('_id') && !['created_by', 'updated_by', 'deleted_at'].includes(key)))
+    const debtLabels = { customer_name: 'Khách hàng', invoice_id: 'Mã hóa đơn', payment_date: 'Ngày thu', note: 'Ghi chú', payment_method: 'Phương thức', amount: 'Số tiền', collection_branch_name: 'Cơ sở' }
+    sheet.addRow(keys.map(key => isDebtPayments ? (debtLabels[key] || labelFor(key)) : labelFor(key)))
+    for (const row of rows) {
+      sheet.addRow(keys.map(key => {
+        if (isDebtPayments) {
+          if (key === 'invoice_id') return row.invoice_id == null ? 'Nợ cũ' : String(row.invoice_id)
+          if (key === 'payment_date') return row.payment_date ? formatSpaDate(row.payment_date) : ''
+          if (key === 'payment_method') return paymentMethodLabel(row.payment_method)
+          if (key === 'collection_branch_name') return safeCell(row.collection_branch_name || row.branch_name || '')
+        }
+        return isMoneyField(key) || key === 'total_amount' ? numeric(row[key]) : safeCell(row[key] ?? '')
+      }))
+    }
     if (people) {
       const staffReports = new Map()
       sheet.addRow([])

@@ -1,5 +1,6 @@
 import { listResource } from '../api/resources'
 import { formatCurrency, formatSpaDate, today } from './format'
+import { paymentMethodLabel } from './paymentMethods'
 
 const text = (key, label) => ({ label, value: row => row[key] == null ? '' : String(row[key]) })
 const number = (key, label, money = false) => ({ label, money, value: row => row[key] == null || row[key] === '' ? null : Number(row[key]) })
@@ -16,7 +17,7 @@ export const directoryExports = {
   },
   products: {
     title: 'Sản phẩm & dịch vụ', filename: 'san-pham-dich-vu',
-    columns: [text('name', 'Tên sản phẩm / dịch vụ'), { label: 'Loại', value: row => Number(row.is_product) === 1 ? 'Sản phẩm' : 'Dịch vụ' }, text('unit', 'Đơn vị'), number('price', 'Giá niêm yết', true), number('sale_price', 'Giá bán', true), { label: 'Là liệu trình', value: row => Number(row.is_treatment_combo) === 1 ? 'Có' : 'Không' }, number('default_sessions', 'Số buổi tự tạo'), number('next_appointment_days', 'Ngày tới lần hẹn kế tiếp')],
+    columns: [text('name', 'Tên sản phẩm / dịch vụ'), { label: 'Loại', value: row => Number(row.is_product) === 1 ? 'Sản phẩm' : 'Dịch vụ' }, text('unit', 'Đơn vị'), number('price', 'Giá nhập', true), number('sale_price', 'Giá bán', true), { label: 'Là liệu trình', value: row => Number(row.is_treatment_combo) === 1 ? 'Có' : 'Không' }, number('default_sessions', 'Số buổi tự tạo'), number('next_appointment_days', 'Ngày tới lần hẹn kế tiếp')],
   },
   inventory: {
     title: 'Tồn kho', filename: 'ton-kho',
@@ -27,8 +28,16 @@ export const directoryExports = {
     columns: [text('id', 'Mã thẻ'), text('customer_name', 'Khách hàng'), text('product_name', 'Dịch vụ'), number('total_sessions', 'Tổng số buổi'), number('remaining_sessions', 'Số buổi còn lại'), { label: 'Trạng thái', value: row => Number(row.remaining_sessions) > 0 ? 'Còn buổi' : 'Đã hoàn thành' }, date('created_at', 'Ngày tạo'), number('matching_execution_count', 'Số buổi khớp bộ lọc thực hiện'), date('latest_matching_execution_date', 'Ngày thực hiện khớp gần nhất')],
   },
   debts: {
-    title: 'Thu công nợ', filename: 'thu-cong-no',
-    columns: [text('customer_name', 'Khách hàng'), text('invoice_id', 'Mã hóa đơn'), number('amount', 'Số tiền thu', true), text('payment_method', 'Phương thức thanh toán'), date('payment_date', 'Ngày thu'), text('collection_branch_name', 'Cơ sở thu'), text('note', 'Ghi chú')],
+    title: 'Thu công nợ', filename: 'thu-cong-no', compact: true,
+    columns: [
+      { ...text('customer_name', 'Khách hàng'), width: 18 },
+      { label: 'Mã hóa đơn', width: 11, value: row => row.invoice_id == null ? 'Nợ cũ' : `#${row.invoice_id}` },
+      { ...date('payment_date', 'Ngày thu'), width: 11 },
+      { ...text('note', 'Ghi chú'), width: 18 },
+      { label: 'Phương thức', width: 13, value: row => paymentMethodLabel(row.payment_method) },
+      { ...number('amount', 'Số tiền', true), width: 14 },
+      { label: 'Cơ sở', width: 14, value: row => row.collection_branch_name || row.branch_name || '' },
+    ],
   },
   wallet: {
     title: 'Nạp ví khách hàng', filename: 'nap-vi-khach-hang',
@@ -51,8 +60,50 @@ export const directoryExports = {
     columns: [text('import_code', 'Mã phiếu'), text('supplier_name', 'Nhà cung cấp'), number('total_amount', 'Thành tiền', true), date('import_date', 'Ngày nhập'), text('branch_name', 'Chi nhánh'), text('note', 'Ghi chú')],
   },
   invoices: {
-    title: 'Bán hàng & hóa đơn', filename: 'ban-hang-hoa-don',
-    columns: [text('id', 'Mã hóa đơn'), text('customer_name', 'Khách hàng'), number('total_amount', 'Thành tiền', true), number('paid_amount', 'Khách thanh toán', true), number('wallet_used', 'Dùng ví', true), number('debt_amount', 'Công nợ', true), date('invoice_date', 'Ngày bán'), text('branch_name', 'Chi nhánh'), text('note', 'Ghi chú')],
+    title: 'Bán hàng & hóa đơn', filename: 'ban-hang-hoa-don', compact: true,
+    columns: [
+      {
+        label: 'Khách hàng',
+        width: 18,
+        value: row => [row.customer_name || '', row.phone_number || ''].filter(Boolean).join('\n'),
+      },
+      { label: 'Mã HĐ', width: 9, value: row => row.id != null ? `#${row.id}` : '' },
+      {
+        label: 'Thanh toán',
+        width: 24,
+        value: row => {
+          const lines = [`Tổng: ${formatCurrency(row.total_amount || 0)}`]
+          const isCod = String(row.payment_method || '').toUpperCase() === 'COD'
+          const method = paymentMethodLabel(row.payment_method)
+          const paid = Number(row.paid_amount || 0)
+          const wallet = Number(row.wallet_used || 0)
+          const debt = Number(row.remaining_debt ?? row.debt_amount ?? 0)
+          if (isCod) {
+            if (row.deleted_at) lines.push('Ship COD · Đã hoàn')
+            else if (debt > 0) lines.push('Ship COD · Chờ thu')
+            else lines.push('Ship COD · Đã thu')
+          } else if (paid > 0) {
+            lines.push(`Trả: ${formatCurrency(paid)} (${method})`)
+          }
+          if (wallet > 0) lines.push(`Ví: ${formatCurrency(wallet)}`)
+          if (debt > 0 && !row.deleted_at) lines.push(`Nợ: ${formatCurrency(debt)}`)
+          return lines.join('\n')
+        },
+      },
+      {
+        label: 'Tư vấn',
+        width: 28,
+        value: row => (row.consultants || [])
+          .map(c => `${c.staff_name || 'NV'} - ${formatCurrency(c.revenue_amount || 0)}${c.product_name ? ` - ${c.product_name}` : ''}`)
+          .join('\n'),
+      },
+      { ...text('note', 'Ghi chú'), width: 16 },
+      {
+        label: 'Ngày & Cơ sở',
+        width: 14,
+        value: row => [row.invoice_date ? formatSpaDate(row.invoice_date) : '', row.branch_name || ''].filter(Boolean).join('\n'),
+      },
+    ],
   },
   consultants: {
     title: 'Doanh số tư vấn', filename: 'doanh-so-tu-van',
@@ -60,10 +111,11 @@ export const directoryExports = {
   },
   'customer-bookings': {
     title: 'Khách đặt lịch', filename: 'khach-dat-lich', compact: true,
+    rowFill: (row, index) => row.customer_type !== 'EXISTING' ? 'FFFFF4E0' : (index % 2 === 1 ? 'FFF2F7FB' : 'FFFFFFFF'),
     columns: [
       {
         label: 'Khách hàng',
-        width: 15,
+        width: 18,
         value: row => {
           const name = row.customer_name || row.registered_customer_name || ''
           const phone = row.customer_phone || row.registered_customer_phone || ''
@@ -73,40 +125,60 @@ export const directoryExports = {
       },
       {
         label: 'Dịch vụ',
-        width: 14,
+        width: 12,
         value: row => row.product_name || '',
       },
       {
         label: 'Giờ',
-        width: 7,
+        width: 6,
         value: row => row.arrival_time ? String(row.arrival_time).slice(0, 5) : '',
       },
       {
         label: 'Ghi chú',
-        width: 16,
+        width: 15,
         value: row => row.note || '',
       },
       {
         label: 'Tư vấn & Ưu đãi',
-        width: 22,
+        width: 21,
         value: row => {
           const lines = []
-          if (row.consultation_total != null && row.consultation_total !== '') {
-            lines.push(`Tư vấn: ${formatCurrency(Number(row.consultation_total))}`)
-          }
+          const amt = Number(row.consultation_total || 0)
+          if (amt > 0) lines.push(`Tư vấn: ${formatCurrency(amt)}`)
           if (row.promotion_note) lines.push(`Ưu đãi: ${row.promotion_note}`)
           return lines.join('\n')
         },
       },
       {
         label: 'Lịch hẹn',
-        width: 13,
+        width: 12,
         value: row => {
           const day = row.arrival_date ? formatSpaDate(row.arrival_date) : ''
           const branch = row.branch_name || (row.branch_id ? `CN #${row.branch_id}` : '')
           return [day, branch].filter(Boolean).join('\n')
         },
       },
+    ],
+  },
+  'today-treatments': {
+    title: 'Khách hàng làm dịch vụ', filename: 'khach-hang-lam-dich-vu',
+    mergeColumns: [1],
+    rowStyle: (row, _index, colIndex) => {
+      if (colIndex === 1) return { font: { bold: true, color: { argb: 'FF1E293B' } } }
+      if (row._rowKind === 'parent' || row._rowKind === 'standalone') {
+        return {
+          fill: 'FFE6F4EF',
+          font: colIndex === 2 ? { bold: true, color: { argb: 'FF1F4E43' } } : { color: { argb: 'FF1F4E43' } },
+        }
+      }
+      return { fill: 'FFFFFFFF', font: { color: { argb: 'FF334155' } } }
+    },
+    columns: [
+      { ...text('customer_name', 'Khách hàng'), width: 20 },
+      { ...text('service_name', 'Dịch vụ'), width: 28 },
+      { ...text('staffs', 'Nhân viên thực hiện'), width: 24 },
+      { ...text('note', 'Ghi chú'), width: 24 },
+      { ...text('signature_status', 'Chữ ký khách hàng'), width: 16 },
     ],
   },
 }
@@ -201,14 +273,29 @@ export function expenseExportRows(vouchers = []) {
 }
 
 export function directoryExportOptions(resource, rows, context = []) {
-  const { title, columns, mergeColumns, compact } = directoryExports[resource]
+  const { title, columns, mergeColumns, compact, rowFill, rowStyle } = directoryExports[resource]
   if (resource === 'expenses') {
     const expanded = expenseExportRows(rows)
     const grandTotal = (rows || []).reduce((sum, row) => sum + Number(row.amount || 0), 0)
     const totals = (rows || []).length ? ['Tổng cộng', '', '', '', null, grandTotal] : undefined
     return { title, columns, rows: expanded, mergeColumns, totals, context: ['Ngày xuất', today(), ...context] }
   }
-  return { title, columns, rows, compact, context: ['Ngày xuất', today(), ...context] }
+  if (resource === 'invoices') {
+    const active = (rows || []).filter(row => !row.deleted_at)
+    const totalAmt = active.reduce((sum, row) => sum + Number(row.total_amount || 0), 0)
+    const totalPaid = active.reduce((sum, row) => sum + Number(row.paid_amount || 0), 0)
+    const totalDebt = active.reduce((sum, row) => sum + Number(row.remaining_debt ?? row.debt_amount ?? 0), 0)
+    const totals = (rows || []).length
+      ? ['Tổng cộng', `${active.length} HĐ`, `Tổng: ${formatCurrency(totalAmt)} · Trả: ${formatCurrency(totalPaid)}${totalDebt > 0 ? ` · Nợ: ${formatCurrency(totalDebt)}` : ''}`, '', '', '']
+      : undefined
+    return { title, columns, rows, mergeColumns, compact, rowFill, rowStyle, totals, context: ['Ngày xuất', today(), ...context] }
+  }
+  if (resource === 'debts') {
+    const totalDebt = (rows || []).reduce((sum, row) => sum + Number(row.amount || 0), 0)
+    const totals = (rows || []).length ? ['Tổng cộng', '', '', '', '', totalDebt, ''] : undefined
+    return { title, columns, rows, mergeColumns, compact, rowFill, rowStyle, totals, context: ['Ngày xuất', today(), ...context] }
+  }
+  return { title, columns, rows, mergeColumns, compact, rowFill, rowStyle, context: ['Ngày xuất', today(), ...context] }
 }
 
 export const directoryExportFilename = resource => `ROSA-${directoryExports[resource].filename}-${today()}.xlsx`

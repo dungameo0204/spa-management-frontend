@@ -94,7 +94,7 @@ function BreakdownDonutCard({ title, subtitle, total, totalLabel, items, loading
           {segments.map(seg => (
             <button
               type="button"
-              className={`report-legend-item${activeIndex === seg.index ? ' is-active' : ''}`}
+              className={`report-legend-item${activeIndex === seg.index ? ' is-active' : ''}${seg.extra ? ' has-extra' : ''}`}
               aria-pressed={selected === seg.index}
               key={seg.label}
               style={{ '--row-color': seg.color }}
@@ -113,6 +113,7 @@ function BreakdownDonutCard({ title, subtitle, total, totalLabel, items, loading
                 <strong>{loading ? 'Đang tải...' : formatCurrency(seg.value)}</strong>
                 <span className="report-legend-pill">{seg.share}%</span>
               </div>
+              {seg.extra}
             </button>
           ))}
         </div>
@@ -168,11 +169,38 @@ export default function ReportsPage() {
     { key: 'revenue', tone: 'is-revenue', icon: TrendingUp, label: 'Tổng doanh thu', value: summary.data?.totalRevenue, note: 'Dịch vụ + sản phẩm' },
     { key: 'receipts', tone: 'is-receipt', icon: Wallet, label: 'Tiền thực thu', value: summary.data?.receipts?.total, note: '' },
     { key: 'expenses', tone: 'is-expense', icon: ArrowDownRight, label: 'Tổng chi', value: summary.data?.expenses?.total, note: 'Gồm chi phí và nhập kho' },
+    { key: 'product-profit', tone: 'is-revenue', icon: TrendingUp, label: 'Lãi bán sản phẩm', value: summary.data?.productProfit, note: `Doanh thu SP − Giá vốn (${formatCurrency(summary.data?.productCost || 0)})` },
     { key: 'net', tone: 'is-net', icon: Scale, label: 'Dòng tiền thuần', value: summary.data?.netCashFlow, note: 'Thực thu trừ tổng chi · Không phải lợi nhuận' },
   ]
+  const productMarginBar = (() => {
+    const rev = Number(summary.data?.productRevenue || 0)
+    const cost = Number(summary.data?.productCost || 0)
+    const profit = Number(summary.data?.productProfit || 0)
+    if (summary.isLoading || (rev <= 0 && cost <= 0)) return null
+    const isLoss = profit < 0
+    const base = Math.max(rev, cost + Math.max(0, profit), 1)
+    const costPct = isLoss ? 0 : Math.min(100, Math.max(0, (cost / base) * 100))
+    const profitPct = isLoss ? 0 : Math.min(100 - costPct, Math.max(0, (profit / base) * 100))
+    const marginText = rev > 0 ? `${Math.abs((profit / rev) * 100).toFixed(1)}%` : '—'
+    const costText = rev > 0 ? `${((cost / rev) * 100).toFixed(1)}%` : '—'
+    return (
+      <div className="report-product-margin">
+        <div className="report-margin-bar" role="img" aria-label={`Giá vốn ${formatCurrency(cost)}, ${isLoss ? 'Lỗ' : 'Lãi'} ${formatCurrency(profit)}`}>
+          {isLoss ? <div className="report-margin-seg is-loss" style={{ width: '100%' }} /> : <>
+            {costPct > 0 && <div className="report-margin-seg is-cost" style={{ width: `${costPct}%` }} />}
+            {profitPct > 0 && <div className="report-margin-seg is-profit" style={{ width: `${profitPct}%` }} />}
+          </>}
+        </div>
+        <div className="report-product-margin-legend">
+          <span><i className="is-cost" />Giá vốn: <strong>{formatCurrency(cost)}</strong> <small>({costText})</small></span>
+          <span><i className={isLoss ? 'is-loss' : 'is-profit'} />{isLoss ? 'Lỗ' : 'Lãi'}: <strong className={isLoss ? 'is-loss-text' : 'is-profit-text'}>{formatCurrency(profit)}</strong> <small>({isLoss && rev > 0 ? `-${marginText}` : marginText})</small></span>
+        </div>
+      </div>
+    )
+  })()
   const revenueBreakdown = [
     { label: 'Doanh thu dịch vụ', shortLabel: 'Dịch vụ', value: summary.data?.serviceRevenue, note: 'Dịch vụ sau chiết khấu', color: '#1d6496' },
-    { label: 'Doanh thu sản phẩm', shortLabel: 'Sản phẩm', value: summary.data?.productRevenue, note: 'Hàng hóa sau chiết khấu', color: '#0ea5a4' },
+    { label: 'Doanh thu sản phẩm', shortLabel: 'Sản phẩm', value: summary.data?.productRevenue, note: 'Hàng hóa sau chiết khấu', color: '#0ea5a4', extra: productMarginBar },
   ]
   const receiptBreakdown = [
     { label: 'Thực thu tiền mặt', shortLabel: 'Tiền mặt', value: receipts?.CASH, note: 'Thanh toán tiền mặt', color: '#15803d' },

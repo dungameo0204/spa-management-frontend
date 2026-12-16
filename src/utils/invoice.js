@@ -80,9 +80,8 @@ export function paymentFromInput(total, walletBalance, useWallet, paid, walletAm
   return { wallet_used: wallet, paid_amount: cash, debt_amount: roundMoney(Math.max(0, due - cash)) }
 }
 export function priceLineForProduct(line, product) {
-  const price = Number(product.price || 0)
   const salePrice = Number(product.sale_price ?? product.price ?? 0)
-  const next = { ...line, product_id: product.id, product_name: product.name, unit_price: price, unit_discount: Math.max(0, price - salePrice), discount_mode: 'unit_amount' }
+  const next = { ...line, product_id: product.id, product_name: product.name, unit_price: salePrice, unit_discount: 0, discount_percent: 0, discount_amount: 0, discount_mode: 'amount' }
   return refreshLineDiscount(next)
 }
 export function synchronizeInvoiceDiscount(invoice) {

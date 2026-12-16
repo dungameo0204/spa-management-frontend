@@ -1,10 +1,10 @@
 const safeCell = value => typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
 
-export async function createTableWorkbook({ title, context, columns, rows, totals, mergeColumns, compact }) {
+export async function createTableWorkbook({ title, context, columns, rows, totals, mergeColumns, compact, rowFill, rowStyle }) {
   const ExcelJS = (await import('exceljs')).default
   const book = new ExcelJS.Workbook()
   book.creator = 'ROSA'
-  addTableSheet(book, { title, context, columns, rows, totals, mergeColumns, compact })
+  addTableSheet(book, { title, context, columns, rows, totals, mergeColumns, compact, rowFill, rowStyle })
   return book
 }
 
@@ -20,12 +20,14 @@ function compactContextText(context = []) {
   return parts.join(' · ')
 }
 
-function estimateLines(text, width) {
-  const charsPerLine = Math.max(8, Math.floor((width || 16) - 2))
+function estimateLines(text, width, compact = false) {
+  const charsPerLine = compact
+    ? Math.max(10, Math.floor((width || 16) * 1.25))
+    : Math.max(8, Math.floor((width || 16) - 2))
   return String(text || '').split('\n').reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / charsPerLine)), 0)
 }
 
-export function addTableSheet(book, { title, context, columns, rows, totals, mergeColumns, compact }) {
+export function addTableSheet(book, { title, context, columns, rows, totals, mergeColumns, compact, rowFill, rowStyle }) {
   const sheet = book.addWorksheet(title)
   sheet.addRow([title])
   if (compact) {
@@ -56,19 +58,19 @@ export function addTableSheet(book, { title, context, columns, rows, totals, mer
     sheet.getRow(4).font = { bold: true, size: 10, color: { argb: 'FFFFFFFF' } }
     sheet.getRow(4).alignment = { vertical: 'middle', wrapText: true }
     const thinBorder = { style: 'thin', color: { argb: 'FFD9E2EC' } }
-    rows.forEach((_row, index) => {
+    rows.forEach((row, index) => {
       const excelRow = sheet.getRow(5 + index)
-      const fillArgb = index % 2 === 1 ? 'FFF2F7FB' : 'FFFFFFFF'
+      const fillArgb = typeof rowFill === 'function' ? rowFill(row, index) : (index % 2 === 1 ? 'FFF2F7FB' : 'FFFFFFFF')
       let maxLines = 1
       columns.forEach((col, colIndex) => {
         const cell = excelRow.getCell(colIndex + 1)
-        cell.font = { size: 10 }
+        cell.font = { size: 9.5 }
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } }
         cell.alignment = { vertical: 'top', wrapText: true }
         cell.border = { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder }
-        maxLines = Math.max(maxLines, estimateLines(cell.value, col.width || 16))
+        maxLines = Math.max(maxLines, estimateLines(cell.value, col.width || 16, true))
       })
-      excelRow.height = Math.max(20, maxLines * 14 + 5)
+      excelRow.height = Math.max(15, maxLines * 12.5)
     })
     sheet.pageSetup = { fitToPage: true, fitToWidth: 1, fitToHeight: 0, orientation: 'portrait' }
   }
@@ -85,12 +87,17 @@ export function addTableSheet(book, { title, context, columns, rows, totals, mer
     const thinInner = { style: 'thin', color: { argb: 'FFD9E2EC' } }
     const groupEdge = { style: 'medium', color: { argb: 'FF94A3B8' } }
     groups.forEach((group, groupOrder) => {
-      const fillArgb = groupOrder % 2 === 1 ? 'FFEAF4FA' : 'FFFFFFFF'
+      const defaultFill = typeof rowStyle === 'function'
+        ? (groupOrder % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF')
+        : (groupOrder % 2 === 1 ? 'FFEAF4FA' : 'FFFFFFFF')
       for (let r = group.startRow; r <= group.endRow; r += 1) {
         const excelRow = sheet.getRow(r)
+        const rowData = rows[r - 5]
         for (let c = 1; c <= columns.length; c += 1) {
           const cell = excelRow.getCell(c)
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } }
+          const custom = typeof rowStyle === 'function' ? rowStyle(rowData, r - 5, c) : null
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: custom?.fill || defaultFill } }
+          if (custom?.font) cell.font = { ...(cell.font || {}), ...custom.font }
           cell.alignment = { ...(cell.alignment || {}), vertical: 'middle', wrapText: true }
           cell.border = {
             top: r === group.startRow ? groupEdge : thinInner,
@@ -109,8 +116,8 @@ export function addTableSheet(book, { title, context, columns, rows, totals, mer
   }
 
   if (totals) {
-    sheet.lastRow.font = { bold: true }
-    if (Array.isArray(mergeColumns) && mergeColumns.length) {
+    sheet.lastRow.font = { bold: true, ...(compact ? { size: 9.5 } : {}) }
+    if (compact || (Array.isArray(mergeColumns) && mergeColumns.length)) {
       sheet.lastRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2ECE9' } }
     }
   }

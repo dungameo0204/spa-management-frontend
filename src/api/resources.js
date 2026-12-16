@@ -36,9 +36,9 @@ export function updateResource(resource, id, body) {
   if (readonly.has(resource)) throw new Error('Tài nguyên chỉ đọc')
   return request(`${endpoint(resource)}/${encodeURIComponent(id)}`, { method: 'PUT', body })
 }
-export function deleteResource(resource, id) {
+export function deleteResource(resource, id, body) {
   if (readonly.has(resource)) throw new Error('Tài nguyên chỉ đọc')
-  return request(`${endpoint(resource)}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  return request(`${endpoint(resource)}/${encodeURIComponent(id)}`, { method: 'DELETE', ...(body ? { body } : {}) })
 }
 export function restoreResource(resource, id) {
   if (!restores.has(resource)) throw new Error('Không hỗ trợ khôi phục')
@@ -61,3 +61,9 @@ export const assignTreatmentStaffs = (id, staffs, invoiceId) => request(`/api/tr
 export const undoTreatmentExecution = id => request(`/api/treatments/execute/${id}`, { method: 'DELETE' })
 export const updateTreatmentHistoryNote = (id, note) => request(`/api/treatments/execute/${encodeURIComponent(id)}/note`, { method: 'PUT', body: { note } })
 export const signTreatmentHistory = (id, customer_signature_svg) => request(`/api/treatments/execute/${encodeURIComponent(id)}/sign`, { method: 'POST', body: { customer_signature_svg } })
+export const listInventoryAdjustments = (filters = {}, page = 1, pageSize = 20) => request('/api/inventory-operations/adjustments', { query: { ...filters, page, pageSize } }).then(r => normalizePagedResponse(r, page, pageSize))
+export const getInventoryAdjustment = id => request(`/api/inventory-operations/adjustments/${encodeURIComponent(id)}`).then(r => r.data || r)
+export const createInventoryAdjustment = body => request('/api/inventory-operations/adjustments', { method: 'POST', body })
+export const listInventoryTransfers = (filters = {}, page = 1, pageSize = 20) => request('/api/inventory-operations/transfers', { query: { ...filters, page, pageSize } }).then(r => normalizePagedResponse(r, page, pageSize))
+export const getInventoryTransfer = id => request(`/api/inventory-operations/transfers/${encodeURIComponent(id)}`).then(r => r.data || r)
+export const createInventoryTransfer = body => request('/api/inventory-operations/transfers', { method: 'POST', body })
