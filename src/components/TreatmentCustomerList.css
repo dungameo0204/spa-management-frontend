@@ -1,0 +1,299 @@
+/* =========================================================
+   TreatmentCustomerList:
+   - Desktop (>= 768px): Đúng bảng <table> chuẩn đồng bộ với trang Sản phẩm
+     (tên thường không in đậm nặng, cột tự cân đối).
+   - Mobile (< 768px): Flat List kiểu Zalo / Messenger — 2 cột trái/phải,
+     2 dòng gọn, ngăn bằng đường kẻ mảnh, giữ tông màu ấm thương hiệu.
+   ========================================================= */
+
+.tcl-mobile-list {
+  display: none;
+}
+
+.tcl-desktop-table .tcl-customer-name-cell {
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.tcl-toggle-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sage, #2f6f4e);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease;
+}
+
+.tcl-toggle-link:hover,
+.tcl-toggle-link.is-open {
+  background: color-mix(in srgb, var(--sage, #2f6f4e) 10%, transparent);
+}
+
+.tcl-toggle-link.is-finished {
+  color: var(--muted);
+}
+
+.tcl-expanded-cell {
+  padding: 0 !important;
+  background: var(--cream) !important;
+}
+
+.tcl-cards-wrap {
+  padding: 12px 18px 14px;
+  background: var(--cream);
+  display: grid;
+  gap: 8px;
+}
+
+.tcl-service-card {
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.055);
+  padding: 11px 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.tcl-service-row {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.4fr) 190px 88px auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.tcl-service-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tcl-service-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tcl-service-name:hover {
+  color: var(--sage, #2f6f4e);
+}
+
+.tcl-service-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tcl-today-chip {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #b45309;
+  white-space: nowrap;
+}
+
+.tcl-service-progress {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tcl-service-status {
+  display: flex;
+  align-items: center;
+}
+
+.tcl-service-btns {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tcl-service-btns .btn {
+  min-height: 30px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: 8px;
+  gap: 4px;
+}
+
+.tcl-exec-form {
+  display: grid;
+  grid-template-columns: 150px 140px 220px auto;
+  align-items: end;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+
+.tcl-exec-form.is-staff {
+  grid-template-columns: 220px auto;
+}
+
+.tcl-exec-form .field {
+  margin: 0;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.tcl-exec-form .field select,
+.tcl-exec-form .field input,
+.tcl-exec-form .mobile-select-trigger {
+  min-height: 34px;
+  height: 34px;
+  padding: 4px 9px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+.tcl-exec-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tcl-exec-actions .btn {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+/* =========================================================
+   MOBILE (< 768px): Flat List quen thuộc kiểu Zalo / Messenger
+   ========================================================= */
+@media (max-width: 767px) {
+  .tcl-desktop-table {
+    display: none;
+  }
+
+  .tcl-mobile-list {
+    display: block;
+    background: var(--white);
+  }
+
+  .tcl-mobile-item {
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  }
+
+  .tcl-mobile-item:last-child {
+    border-bottom: 0;
+  }
+
+  .tcl-mobile-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+
+  .tcl-mobile-row:active {
+    background: color-mix(in srgb, var(--line) 35%, var(--white));
+  }
+
+  .tcl-mobile-main {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .tcl-mobile-name {
+    font-size: 14.5px;
+    font-weight: 550;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tcl-mobile-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .tcl-mobile-debt {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .tcl-mobile-trailing {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    flex: none;
+  }
+
+  .tcl-toggle-link {
+    padding: 3px 4px;
+    font-size: 12.5px;
+  }
+
+  .tcl-cards-wrap {
+    padding: 10px 12px 12px;
+    gap: 8px;
+  }
+
+  .tcl-service-card {
+    padding: 10px 12px;
+  }
+
+  .tcl-service-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'info status'
+      'progress progress'
+      'btns btns';
+    gap: 7px;
+  }
+
+  .tcl-service-info { grid-area: info; }
+  .tcl-service-name { white-space: normal; font-size: 13.5px; }
+  .tcl-service-status { grid-area: status; justify-content: flex-end; align-self: start; }
+  .tcl-service-progress { grid-area: progress; }
+  .tcl-service-btns { grid-area: btns; justify-content: flex-end; }
+
+  .tcl-exec-form,
+  .tcl-exec-form.is-staff {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tcl-exec-form .rsp-root,
+  .tcl-exec-actions {
+    grid-column: 1 / -1;
+  }
+
+  .tcl-exec-actions {
+    justify-content: flex-end;
+  }
+}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Download } from 'lucide-react'
 
 export default function ExportTableButton({ options, filename, disabled, label = 'Xuất Excel' }) {
   const [exporting, setExporting] = useState(false), [error, setError] = useState('')
@@ -13,5 +14,5 @@ export default function ExportTableButton({ options, filename, disabled, label =
     } catch (err) { setError(`Không thể xuất Excel: ${err.message}`) }
     finally { setExporting(false) }
   }
-  return <div><button className="btn secondary" disabled={disabled || exporting} onClick={download}>{exporting ? 'Đang xuất...' : label}</button>{error && <p className="form-alert" role="alert">{error}</p>}</div>
+  return <div className="export-btn-wrap"><button type="button" className="btn secondary export-btn" disabled={disabled || exporting} onClick={download}><Download size={15} aria-hidden="true" /><span>{exporting ? 'Đang xuất...' : label}</span></button>{error && <p className="form-alert" role="alert">{error}</p>}</div>
 }

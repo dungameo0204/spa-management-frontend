@@ -1,11 +1,13 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'node:fs'
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [react(), VitePWA({
     registerType: 'autoUpdate',
@@ -30,7 +32,8 @@ export default defineConfig({
   })],
   server: {
     allowedHosts: ['.trycloudflare.com'],
-    proxy: { '/api': 'http://localhost:5000' },
+    proxy: { '/api': env.VITE_DEV_PROXY_TARGET || 'http://localhost:5000' },
   },
   test: { include: ['src/**/*.test.{js,jsx}'], environment: 'jsdom', setupFiles: './src/test/setup.js', globals: true },
+  }
 })

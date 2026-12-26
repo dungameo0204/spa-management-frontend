@@ -1,0 +1,1395 @@
+/* =========================================================
+   CustomerOverview — Thiết kế nổi khối chuẩn app mobile (SalonHero/iOS):
+   - Nền vùng nội dung trung tính nhạt (#f5f4f0)
+   - Card trắng tinh không viền cứng, nổi bằng bóng mềm (Surface Elevation)
+   - Underline Tab Bar sạch như ứng dụng di động thực thụ
+   ========================================================= */
+
+.co-root {
+  display: grid;
+  gap: 0;
+  margin: -6px -4px 0;
+}
+
+/* Header khách hàng: sạch, không hộp chồng hộp */
+.co-hero {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  background: var(--white);
+}
+
+.co-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 2px 4px 10px;
+  background: var(--white);
+}
+
+.co-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.co-quick-btn:active {
+  transform: scale(0.985);
+}
+
+.co-quick-btn.is-primary {
+  background: linear-gradient(135deg, #866323, #664916);
+  color: #fffefa;
+  box-shadow: 0 2px 6px rgba(102, 73, 22, 0.2);
+}
+
+.co-quick-btn.is-secondary {
+  background: var(--sage-light);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--sage) 25%, var(--line));
+}
+
+.drawer-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.drawer-header-actions .icon-btn {
+  min-width: 38px;
+  min-height: 38px;
+  width: 38px;
+  height: 38px;
+}
+
+.drawer-header-actions .icon-btn.is-danger {
+  color: #b91c1c;
+}
+
+.co-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.co-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 17px;
+  background: linear-gradient(135deg, var(--sage, #2f6f4e) 0%, color-mix(in srgb, var(--sage, #2f6f4e) 70%, #0f172a) 100%);
+  color: var(--on-sage);
+  flex: none;
+}
+
+.co-hero-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.co-hero-main strong {
+  display: block;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.co-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.co-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.co-stat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 12px 2px 0;
+}
+
+.co-stat-box + .co-stat-box {
+  padding: 2px 0 2px 12px;
+  border-left: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.co-stat-box-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.co-stat-box-value {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* Underline Tab Bar chuẩn app mobile (không bọc hộp xám) */
+.co-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--white);
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  padding: 0 6px;
+}
+
+.co-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 9px 2px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  min-width: 0;
+  transition: color 0.15s ease;
+}
+
+.co-tab:hover {
+  color: var(--ink);
+}
+
+.co-tab.is-active {
+  color: var(--sage, #2f6f4e);
+  font-weight: 750;
+}
+
+.co-tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 999px 999px 0 0;
+  background: var(--sage, #2f6f4e);
+}
+
+.co-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.co-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 750;
+  background: color-mix(in srgb, var(--line) 85%, transparent);
+  color: var(--ink);
+}
+
+.co-tab.is-active .co-tab-count {
+  background: var(--sage, #2f6f4e);
+  color: var(--on-sage);
+}
+
+/* Vùng nội dung tab: giữ tông kem ấm thương hiệu */
+.co-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px 12px 16px;
+  background: var(--bg, #faf8f3);
+  border-radius: 0 0 14px 14px;
+}
+
+/* Info groups: card trắng nổi bằng bóng mềm, không viền cứng */
+.co-group-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--white);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.045);
+  display: grid;
+  gap: 10px;
+}
+
+.co-group-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.co-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.co-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.co-info-item span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.co-info-item strong {
+  font-size: 13.5px;
+  font-weight: 450;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.co-group-card .detail-section {
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.co-group-card .detail-section h3 {
+  font-size: 11px !important;
+  font-weight: 750 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 0 0 6px !important;
+}
+
+.co-group-card .detail-section p {
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  color: var(--ink);
+  margin: 0 !important;
+}
+
+.co-group-card [aria-label='Công nợ khách hàng'] {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  margin: 0;
+}
+
+.co-group-card [aria-label='Công nợ khách hàng'] p {
+  margin: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  color: var(--ink);
+}
+
+.co-group-card [aria-label='Công nợ khách hàng'] strong {
+  font-weight: 600;
+}
+
+/* Filter bar: chip trắng nổi nhẹ như SalonHero */
+.co-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.co-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.co-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--white);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.co-pill.is-active {
+  background: var(--sage, #2f6f4e);
+  color: var(--on-sage);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--sage, #2f6f4e) 30%, transparent);
+}
+
+/* Summary strip gọn gàng không viền dày */
+.co-summary-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.045);
+}
+
+.co-summary-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.co-summary-strip strong {
+  font-size: 16.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--sage, #2f6f4e);
+}
+
+.co-summary-strip span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* Card nổi khối chuẩn mobile: trắng tinh, không viền, đổ bóng mềm */
+.co-list {
+  display: grid;
+  gap: 10px;
+}
+
+.co-card {
+  border-radius: 14px;
+  border: 0;
+  background: var(--white);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.055);
+  overflow: hidden;
+}
+
+.co-card-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+  transition: background 0.14s ease;
+}
+
+.co-card-btn:hover {
+  background: rgba(15, 23, 42, 0.018);
+}
+
+.co-card-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: color-mix(in srgb, var(--sage, #2f6f4e) 10%, transparent);
+  color: var(--sage, #2f6f4e);
+}
+
+.co-card-icon.is-debt {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.co-card-icon.is-wallet {
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
+.co-card-icon.is-complete {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.co-card-left {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.co-card-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.co-card-sub {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.co-card-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex: none;
+}
+
+.co-card-amount {
+  font-size: 14.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.co-card-amount.is-plus {
+  color: #15803d;
+}
+
+.co-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.co-badge.is-done {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.co-badge.is-debt {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.co-badge.is-active {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.co-badge.is-muted {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.co-card-body {
+  padding: 0 14px 14px;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  background: var(--white);
+  display: grid;
+  gap: 10px;
+}
+
+.co-line-list {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.co-line-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.co-line-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.co-line-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.co-line-info strong {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.co-line-info small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.co-line-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+  text-align: right;
+}
+
+.co-line-price strong {
+  font-size: 13.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.co-line-discount-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.co-invoice-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Service card progress — mảnh và sạch như SalonHero */
+.co-progress-wrap {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.co-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.co-progress-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: #eceae4;
+  overflow: hidden;
+}
+
+.co-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--sage, #2f6f4e);
+  transition: width 0.25s ease;
+}
+
+.co-progress-fill.is-complete {
+  background: #94a3b8;
+}
+
+/* Khung ghi nhận buổi: không viền lồng viền, nền trung tính siêu nhẹ */
+.co-tick-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg, #faf8f3);
+  display: grid;
+  gap: 8px;
+}
+
+.co-tick-box .choice-row {
+  font-size: 12.5px;
+  font-weight: 600;
+  gap: 7px;
+  min-height: 0;
+}
+
+.co-tick-box .choice-row input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+}
+
+.co-tick-form {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.co-tick-grid {
+  display: grid;
+  grid-template-columns: 140px 140px minmax(180px, 220px);
+  align-items: end;
+  gap: 8px;
+}
+
+.co-tick-grid.is-staff {
+  grid-template-columns: minmax(180px, 220px);
+}
+
+@media (max-width: 640px) {
+  .co-tick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .co-tick-grid .rsp-root {
+    grid-column: 1 / -1;
+  }
+  .co-tick-grid.is-staff {
+    grid-template-columns: 1fr;
+  }
+}
+
+.co-tick-grid .field {
+  margin: 0;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.co-tick-grid .field select,
+.co-tick-grid .field input,
+.co-tick-grid .mobile-select-trigger {
+  min-height: 34px;
+  height: 34px;
+  padding: 4px 9px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+.co-tick-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.co-tick-actions .btn {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.co-history-list {
+  display: grid;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.co-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg, #faf8f3);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.co-history-item small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+/* Appointment mobile calendar tile */
+.co-appt-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.co-date-tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--sage, #2f6f4e) 10%, var(--white));
+  flex: none;
+  line-height: 1.1;
+}
+
+.co-date-tile strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--sage, #2f6f4e);
+}
+
+.co-date-tile span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.co-empty {
+  margin: 0;
+  padding: 22px 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+@media (max-width: 520px) {
+  .co-info-grid {
+    grid-template-columns: 1fr;
+  }
+  .co-tab {
+    font-size: 10.5px;
+    padding: 8px 1px 7px;
+  }
+}
+
+/* Dark Mode overrides cho CustomerOverview */
+[data-theme='dark'] .co-card,
+[data-theme='dark'] .co-info-block,
+[data-theme='dark'] .co-summary-strip,
+[data-theme='dark'] .co-empty {
+  border: 1px solid color-mix(in srgb, var(--line) 38%, transparent);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+}
+
+[data-theme='dark'] .co-card-body {
+  border-top-color: color-mix(in srgb, var(--line) 35%, transparent);
+}
+
+[data-theme='dark'] .co-card-icon.is-debt {
+  background: #1e334a;
+  color: #93c5fd;
+}
+
+[data-theme='dark'] .co-card-icon.is-wallet {
+  background: #32244a;
+  color: #d8b4fe;
+}
+
+[data-theme='dark'] .co-card-icon.is-complete {
+  background: #36332e;
+  color: #c7bfb2;
+}
+
+[data-theme='dark'] .co-card-amount.is-plus {
+  color: #6ee7b7;
+}
+
+[data-theme='dark'] .co-badge.is-done {
+  background: #1e4231;
+  color: #86efac;
+}
+
+[data-theme='dark'] .co-badge.is-debt {
+  background: #4f282e;
+  color: #ffb4bc;
+}
+
+[data-theme='dark'] .co-badge.is-active {
+  background: #1c3b52;
+  color: #7dd3fc;
+}
+
+[data-theme='dark'] .co-badge.is-muted {
+  background: #3a3630;
+  color: #cfc6b8;
+}
+
+[data-theme='dark'] .co-progress-track {
+  background: #423c33;
+}
+
+/* Dịch vụ & sản phẩm đã mua trong tab Thông tin */
+.co-purchases-card {
+  display: grid;
+  gap: 10px;
+}
+
+.co-purchases-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.co-purchases-head .co-group-title {
+  margin: 0;
+}
+
+.co-mini-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.co-mini-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  background: var(--cream);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.co-mini-pill.is-active {
+  background: var(--sage);
+  color: var(--on-sage);
+  border-color: transparent;
+}
+
+.co-purchases-empty {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.co-purchase-list {
+  display: grid;
+}
+
+.co-purchase-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+
+.co-purchase-row:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.co-purchase-row:last-child {
+  padding-bottom: 2px;
+}
+
+.co-purchase-icon {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: color-mix(in srgb, var(--sage) 11%, var(--cream));
+  color: var(--sage);
+}
+
+.co-purchase-icon.is-product {
+  background: color-mix(in srgb, #2563eb 10%, var(--cream));
+  color: #1d4ed8;
+}
+
+.co-purchase-qty {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--sage);
+  color: var(--on-sage);
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+.co-purchase-main {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.co-purchase-name {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--ink);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.co-purchase-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.co-purchase-price {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: right;
+}
+
+.co-purchase-price > strong {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.co-purchase-disc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.co-purchase-disc .price-strike {
+  margin: 0;
+  font-size: 11px;
+}
+
+.co-purchases-more {
+  justify-self: center;
+  border: 0;
+  background: color-mix(in srgb, var(--sage) 10%, transparent);
+  color: var(--sage);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+[data-theme='dark'] .co-purchase-icon.is-product {
+  background: #1e334a;
+  color: #93c5fd;
+}
+
+[data-theme='dark'] .co-purchase-icon.is-service {
+  background: #3d3322;
+  color: #f0d4a3;
+}
+
+/* =========================================================
+   Desktop CRM Layout (>= 768px) — giữ nguyên Mobile (< 768px)
+   ========================================================= */
+.co-info-sections,
+.co-info-side {
+  display: grid;
+  gap: 10px;
+}
+
+.co-root.is-desktop {
+  margin: 0;
+  gap: 14px;
+}
+
+/* Desktop Header phẳng chuẩn ERP (không đóng hộp, không avatar tròn mobile) */
+.co-root.is-desktop .co-desktop-header.customer-identity {
+  display: grid;
+  gap: 12px;
+  padding: 2px 0 14px !important;
+  border: 0 !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.co-desktop-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.co-desktop-header .co-hero-main strong {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.co-desktop-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.co-desktop-actions .co-quick-btn {
+  width: auto;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.co-desktop-metrics {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.co-desktop-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 0;
+}
+
+.co-desktop-metric + .co-desktop-metric {
+  padding-left: 24px;
+  border-left: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+
+.co-desktop-metric span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.co-desktop-metric strong {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* Desktop Horizontal Tab Bar (trái sang phải, icon + chữ 1 hàng) */
+.co-root.is-desktop .co-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  background: transparent;
+  border-top: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+}
+
+.co-root.is-desktop .co-tab {
+  flex: none;
+  flex-direction: row;
+  gap: 6px;
+  padding: 8px 14px 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.co-root.is-desktop .co-tab.is-active::after {
+  left: 6px;
+  right: 6px;
+  bottom: -1px;
+  height: 2px;
+}
+
+/* Desktop Panel phẳng tuyệt đối, không đóng khung lồng nhau */
+.co-root.is-desktop .co-panel {
+  padding: 2px 0 0;
+  background: transparent;
+  border-radius: 0;
+  gap: 18px;
+}
+
+.co-root.is-desktop .co-info-sections {
+  padding-bottom: 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+
+.co-root.is-desktop .co-info-sections.has-side {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.co-root.is-desktop .co-info-sections.has-side .co-info-side {
+  padding-left: 24px;
+  border-left: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  gap: 16px;
+}
+
+.co-root.is-desktop .co-info-sections:not(.has-side) .co-info-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.co-root.is-desktop .co-group-card {
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 10px;
+}
+
+/* Segmented controls chuẩn Desktop thay cho nút viên thuốc tròn mobile */
+.co-root.is-desktop .co-mini-pills,
+.co-root.is-desktop .co-filter-pills {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cream) 80%, var(--line));
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+
+.co-root.is-desktop .co-mini-pill,
+.co-root.is-desktop .co-pill {
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 550;
+  background: transparent;
+  box-shadow: none;
+}
+
+.co-root.is-desktop .co-mini-pill.is-active,
+.co-root.is-desktop .co-pill.is-active {
+  background: var(--white);
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme='dark'] .co-root.is-desktop .co-mini-pill.is-active,
+[data-theme='dark'] .co-root.is-desktop .co-pill.is-active {
+  background: #3d362c;
+  color: var(--ink);
+}
+
+.co-root.is-desktop .co-summary-strip {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  background: color-mix(in srgb, var(--cream) 55%, var(--white));
+  box-shadow: none;
+}
+
+/* Thẻ DV trên Desktop: danh sách phẳng liền khối, ẩn icon vuông mobile */
+.co-root.is-desktop .co-list {
+  gap: 0;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  border-radius: 10px;
+  overflow: hidden;
+  background: transparent;
+}
+
+.co-root.is-desktop .co-card {
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  box-shadow: none;
+  background: transparent;
+}
+
+.co-root.is-desktop .co-card:first-child {
+  border-top: 0;
+}
+
+.co-root.is-desktop .co-card-icon {
+  display: none;
+}
+
+.co-root.is-desktop .co-card-btn {
+  padding: 12px 16px;
+}
+
+.co-root.is-desktop .co-card-body {
+  background: color-mix(in srgb, var(--cream) 55%, var(--white));
+  padding: 12px 16px 14px;
+}
+
+.co-root.is-desktop .co-tick-box {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.co-root.is-desktop .co-tick-box > .choice-row {
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  background: var(--white);
+}
+
+.co-history-table th:nth-child(1),
+.co-history-table td:nth-child(1) {
+  width: 28%;
+}
+
+.co-history-table th:nth-child(2),
+.co-history-table td:nth-child(2) {
+  width: 26%;
+}
+
+/* Bảng phẳng chuẩn Desktop cho Dịch vụ & sản phẩm đã mua, Giao dịch, Lịch hẹn */
+.co-desktop-table-wrap {
+  overflow-x: auto;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  border-radius: 10px;
+}
+
+.co-desktop-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.co-desktop-table th {
+  padding: 9px 14px;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-align: left;
+  background: color-mix(in srgb, var(--cream) 75%, var(--white));
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+
+.co-desktop-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 48%, transparent);
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.co-desktop-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.co-desktop-table tbody tr:not(.co-dt-detail-row):hover td {
+  background: color-mix(in srgb, var(--sage) 5%, transparent);
+}
+
+.co-desktop-table tr.co-dt-clickable {
+  cursor: pointer;
+}
+
+.co-dt-expand-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.co-dt-detail-row td {
+  padding: 0 !important;
+  background: color-mix(in srgb, var(--cream) 60%, var(--white)) !important;
+}
+
+.co-dt-detail-box {
+  padding: 10px 16px 12px 32px;
+  display: grid;
+  gap: 8px;
+}
+
+.co-desktop-table th.is-num,
+.co-desktop-table td.is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.co-dt-name {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.co-dt-date {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.co-dt-type {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 550;
+  background: color-mix(in srgb, var(--sage) 12%, transparent);
+  color: var(--sage);
+  white-space: nowrap;
+}
+
+.co-dt-type.is-product {
+  background: color-mix(in srgb, #2563eb 10%, transparent);
+  color: #1d4ed8;
+}
+
+[data-theme='dark'] .co-dt-type.is-product {
+  background: #1e334a;
+  color: #93c5fd;
+}
+
+.co-dt-price {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.co-dt-price > strong {
+  font-weight: 600;
+}

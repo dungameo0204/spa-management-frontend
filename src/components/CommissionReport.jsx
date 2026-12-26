@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { getReportDetails } from '../api/resources'
 import { loadCommissionReport } from '../utils/commissionReport'
 import { formatCurrency, formatSpaDate } from '../utils/format'
+import { useIsMobile } from '../hooks/useIsMobile'
 import ExportTableButton from './ExportTableButton'
 
 export default function CommissionReport({ range, person }) {
+  const isMobile = useIsMobile()
   const filters = { ...range, ...(person.branch_id ? { branchId: person.branch_id } : {}) }
   const query = useQuery({
     queryKey: ['commission-breakdown', filters, person.staff_id],
@@ -20,6 +22,6 @@ export default function CommissionReport({ range, person }) {
       : query.isError ? <div className="form-alert" role="alert"><p>{query.error.message}</p><button className="btn secondary" onClick={() => query.refetch()}>Thử lại</button></div>
         : !rows.length ? <p role="status">Chưa có công ca trong khoảng thời gian đã chọn.</p>
           : <><div className="report-total"><span>Tổng cộng · {quantity} ca</span><strong>{formatCurrency(total)}</strong></div>
-            <div className="table-scroll"><table aria-label="Công ca theo mức tiền"><thead><tr><th scope="col">Ca</th><th scope="col">Số lượng</th><th scope="col">Tổng tiền</th></tr></thead><tbody>{rows.map(row => <tr key={row.amount}><td data-label="Ca">{formatCurrency(row.amount)}</td><td data-label="Số lượng">{row.quantity}</td><td data-label="Tổng tiền">{formatCurrency(row.total)}</td></tr>)}</tbody></table></div></>}
+            {!isMobile ? <div className="table-scroll"><table aria-label="Công ca theo mức tiền"><thead><tr><th scope="col">Ca</th><th scope="col">Số lượng</th><th scope="col">Tổng tiền</th></tr></thead><tbody>{rows.map(row => <tr key={row.amount}><td data-label="Ca">{formatCurrency(row.amount)}</td><td data-label="Số lượng">{row.quantity}</td><td data-label="Tổng tiền">{formatCurrency(row.total)}</td></tr>)}</tbody></table></div> : <div className="se-mobile-list" aria-label="Công ca theo mức tiền">{rows.map(row => <div className="se-mobile-row" key={row.amount}><div className="se-mobile-main"><span className="se-mobile-title">{formatCurrency(row.amount)}</span><span className="se-mobile-sub">{row.quantity} ca</span></div><strong className="se-mobile-amount">{formatCurrency(row.total)}</strong></div>)}</div>}</>}
   </section>
 }

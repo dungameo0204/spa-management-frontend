@@ -1,0 +1,319 @@
+.tt-section {
+  display: grid;
+  gap: 12px;
+}
+
+.tt-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.tt-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.tt-title-row h2 {
+  margin: 0;
+}
+
+.tt-customer-count {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--sage, #2f6f4e);
+  background: color-mix(in srgb, var(--sage, #2f6f4e) 10%, var(--white));
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Thanh chọn ngày: LUÔN nằm trên 1 dòng gọn gàng */
+.tt-date-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.tt-date-bar .icon-btn {
+  min-width: 34px;
+  width: 34px;
+  min-height: 34px;
+  height: 34px;
+  padding: 0;
+  flex: none;
+  border-radius: 9px;
+}
+
+.tt-date-bar input[type='date'] {
+  min-height: 34px;
+  height: 34px;
+  padding: 4px 10px;
+  font-size: 13px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--ink);
+  width: 142px;
+  flex: 1 1 auto;
+}
+
+.tt-date-bar .tt-today-btn {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  border-radius: 9px;
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Grouped table on desktop */
+.tt-desktop-table .tt-customer-cell {
+  font-weight: 600;
+  color: var(--ink);
+  vertical-align: top;
+}
+
+.tt-desktop-table .tt-customer-sub-count {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.tt-desktop-table tr.tt-group-continuation td {
+  border-top: 1px dashed color-mix(in srgb, var(--line) 32%, transparent);
+}
+
+.tt-desktop-table tr.tt-group-continuation td:first-child {
+  border-top: 0;
+}
+
+.tt-desktop-table tr.tt-group-start td {
+  border-top: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+}
+
+.tt-staff-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 0;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tt-staff-chip-btn:hover {
+  background: #d1fae5;
+}
+
+.tt-staff-chip-btn.is-empty {
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 600;
+}
+
+.tt-mobile-groups {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .tt-section {
+    padding: 12px !important;
+    gap: 8px;
+  }
+
+  .tt-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .tt-title-row h2 {
+    font-size: 15px !important;
+  }
+
+  .tt-customer-count {
+    font-size: 11px;
+    padding: 1px 7px;
+  }
+
+  .tt-date-bar {
+    width: 100%;
+    gap: 5px;
+  }
+
+  .tt-date-bar .icon-btn,
+  .tt-date-bar .tt-today-btn,
+  .tt-date-bar input[type='date'] {
+    min-height: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .tt-date-bar input[type='date'] {
+    width: auto;
+    min-width: 0;
+    padding: 2px 8px;
+  }
+
+  .tt-desktop-table {
+    display: none;
+  }
+
+  .tt-mobile-groups {
+    display: grid;
+    gap: 8px;
+    margin: 0 -2px;
+    padding: 8px;
+    border-radius: 12px;
+    background: var(--cream);
+  }
+
+  .tt-mobile-group {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--white);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.055);
+    display: grid;
+    gap: 4px;
+  }
+
+  .tt-mobile-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  }
+
+  .tt-mobile-group-head strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+
+  .tt-mobile-group-head strong::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--sage, #2f6f4e);
+    flex: none;
+  }
+
+  .tt-mobile-group-head span {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--sage, #2f6f4e);
+    background: color-mix(in srgb, var(--sage, #2f6f4e) 12%, var(--white));
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  .tt-mobile-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+  }
+
+  .tt-mobile-row + .tt-mobile-row {
+    border-top: 1px dashed color-mix(in srgb, var(--line) 65%, transparent);
+  }
+
+  .tt-mobile-row input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    margin: 0;
+    accent-color: var(--sage);
+  }
+
+  .tt-mobile-row-info {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .tt-mobile-row-title {
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+
+  .tt-mobile-row-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .tt-staff-chip-btn {
+    display: inline-block;
+    max-width: 108px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11.5px;
+    padding: 3px 8px;
+    vertical-align: middle;
+  }
+
+  .tt-mobile-staff-wrap {
+    flex: 0 1 auto;
+    max-width: 108px;
+    min-width: 0;
+    font-size: 11.5px;
+    text-align: right;
+  }
+}
+
+/* Dark Mode: tạo độ nổi êm dịu, loại bỏ nền sáng chói */
+[data-theme='dark'] .tt-mobile-groups {
+  background: #1a1815;
+  border: 1px solid color-mix(in srgb, var(--line) 32%, transparent);
+}
+
+[data-theme='dark'] .tt-mobile-group {
+  background: #2b2722;
+  border: 1px solid color-mix(in srgb, var(--line) 42%, transparent);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+[data-theme='dark'] .tt-mobile-group-head {
+  border-bottom-color: color-mix(in srgb, var(--line) 35%, transparent);
+}
+
+[data-theme='dark'] .tt-mobile-row + .tt-mobile-row {
+  border-top-color: color-mix(in srgb, var(--line) 28%, transparent);
+}
+
+[data-theme='dark'] .tt-staff-chip-btn {
+  background: #234234;
+  color: #a7f3d0;
+  border: 1px solid #35634d;
+}
+
+[data-theme='dark'] .tt-staff-chip-btn:hover {
+  background: #2b5240;
+}
+
+[data-theme='dark'] .tt-staff-chip-btn.is-empty {
+  background: #473920;
+  color: #fde68a;
+  border: 1px solid #6b542b;
+}

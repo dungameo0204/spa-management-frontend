@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import TreatmentsPage from './TreatmentsPage'
 import TodayTreatments from '../components/TodayTreatments'
-import { executeTreatment, assignTreatmentStaffs, undoTreatmentExecution, getResource, listResource } from '../api/resources'
+import { executeTreatment, assignTreatmentStaffs, undoTreatmentExecution, getDailyTreatments, getResource, listResource } from '../api/resources'
 import { today } from '../utils/format'
 
 const auth = vi.hoisted(() => ({ role: 'MANAGER' }))
@@ -14,7 +14,7 @@ vi.mock('../components/AppShell', () => ({ useBranch: () => ({ branchId: 2 }) })
 vi.mock('../components/RoleStaffPicker', () => ({ default: () => <div>Chọn nhân viên</div> }))
 vi.mock('../api/resources', () => ({
   executeTreatment: vi.fn(), assignTreatmentStaffs: vi.fn(), undoTreatmentExecution: vi.fn(),
-  createResource: vi.fn(), getResource: vi.fn(), listResource: vi.fn(),
+  createResource: vi.fn(), getDailyTreatments: vi.fn(), getResource: vi.fn(), listResource: vi.fn(),
 }))
 
 const card = { id: 10, customer_id: 20, customer_name: 'Lan', product_name: 'Chăm sóc da', remaining_sessions: 5, total_sessions: 6, branch_id: 2 }
@@ -24,6 +24,14 @@ beforeEach(() => {
   auth.role = 'MANAGER'
   listResource.mockImplementation(async resource => ({ data: resource === 'treatments' ? [{ ...card, created_at: today() }] : resource === 'branches' ? [{ id: 2, name: 'Cơ sở 2' }] : [], totalPages: 1 }))
   getResource.mockImplementation(async resource => resource === 'treatments' ? { ...card, histories: [] } : { id: 20, fullname: 'Lan', total_debt: 0 })
+  getDailyTreatments.mockImplementation(async (filters = {}) => {
+    const detail = await getResource('treatments', card.id)
+    const list = (detail?.histories || []).filter(h => !filters.branchId || Number(h.branch_id) === Number(filters.branchId))
+    if (list.length) {
+      return { data: list.map(history => ({ card: { ...card, created_at: today() }, history, multiple: list.length > 1 })), total: list.length, page: 1, pageSize: 20, totalPages: 1 }
+    }
+    return { data: [{ card: { ...card, created_at: today() }, history: null, multiple: false }], total: 1, page: 1, pageSize: 20, totalPages: 1 }
+  })
   executeTreatment.mockResolvedValue({ treatmentHistoryId: 30 })
   assignTreatmentStaffs.mockResolvedValue({})
   undoTreatmentExecution.mockReset().mockResolvedValue({})

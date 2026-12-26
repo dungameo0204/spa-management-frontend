@@ -44,6 +44,7 @@ export const getStaffTotals = (kind, range, page = 1, pageSize = 20) => request(
 export const getProductRevenue = (range, page = 1, pageSize = 20) => request('/api/reports/products', { query: { ...range, page, pageSize } }).then(r => normalizePagedResponse(r, page, pageSize))
 export const getProductInvoices = (id, range, page = 1, pageSize = 20) => request(`/api/reports/products/${encodeURIComponent(id)}/invoices`, { query: { ...range, page, pageSize } }).then(r => normalizePagedResponse(r, page, pageSize))
 export const getAppointmentQueue = (kind, filters = {}, page = 1) => request(`/api/appointments/${kind}`, { query: { ...filters, page, pageSize: 20 } }).then(r => normalizePagedResponse(r, page))
+export const getDailyTreatments = (filters = {}, page = 1, pageSize = 20) => request('/api/treatments/daily', { query: { ...filters, page, pageSize } }).then(r => normalizePagedResponse(r, page, pageSize))
 export const executeTreatment = body => request('/api/treatments/execute', { method: 'POST', body })
 export const assignTreatmentStaffs = (id, staffs) => request(`/api/treatments/execute/${id}/staffs`, { method: 'PUT', body: { staffs } })
 export const undoTreatmentExecution = id => request(`/api/treatments/execute/${id}`, { method: 'DELETE' })
