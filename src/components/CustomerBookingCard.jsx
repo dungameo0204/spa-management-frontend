@@ -10,9 +10,10 @@ export default function CustomerBookingCard({ booking, writable, showBranch, onO
     <div className="booking-card-service"><span>{booking.product_name || 'Chưa chọn dịch vụ'}</span></div>
     <div className="booking-card-meta"><span className="booking-consultation">{formatCurrency(booking.consultation_total ?? 0)}</span>{showBranch && <span>{booking.branch_name || `Chi nhánh #${booking.branch_id}`}</span>}</div>
     <div className="booking-card-notes">
+      {booking.booked_by_staff && <p className="booking-note"><span className="booking-note-label">NV đặt lịch:</span> {booking.booked_by_staff}</p>}
       {booking.promotion_note && <p className="booking-note"><span className="booking-note-label">Nhu cầu / ưu đãi:</span> {booking.promotion_note}</p>}
       {booking.note && <p className="booking-note"><span className="booking-note-label">Ghi chú cho nhân viên:</span> {booking.note}</p>}
-      {!booking.promotion_note && !booking.note && <span className="booking-notes-empty">—</span>}
+      {!booking.booked_by_staff && !booking.promotion_note && !booking.note && <span className="booking-notes-empty">—</span>}
     </div>
     <span className={`booking-arrival ${booking.has_arrived ? 'is-arrived' : 'is-pending'}`}><CheckCircle2 size={15} />{booking.has_arrived ? 'Đã đến' : 'Chưa đến'}</span>
     {writable && <div className="booking-card-actions"><button className="icon-btn" aria-label={`Sửa lịch ${name}`} onClick={onEdit}><Pencil size={17} /></button><button className="icon-btn" aria-label={`Xóa lịch ${name}`} onClick={onDelete}><Trash2 size={17} /></button></div>}

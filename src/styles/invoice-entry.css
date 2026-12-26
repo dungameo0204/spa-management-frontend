@@ -347,6 +347,25 @@
   border-color: var(--sage);
 }
 
+[data-theme='dark'] .invoice-drawer .invoice-line-top-actions .line-delete {
+  background: rgba(255, 170, 176, 0.14);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--line));
+}
+
+[data-theme='dark'] .invoice-drawer .invoice-line-top-actions .line-delete:hover {
+  background: var(--danger);
+  color: #1c1012;
+}
+
+.receipt-print-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 /* Child services */
 .invoice-drawer .invoice-service-children,
 .invoice-drawer .invoice-service-children ol,

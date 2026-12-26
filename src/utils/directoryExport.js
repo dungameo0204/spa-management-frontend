@@ -40,10 +40,44 @@ export async function loadDirectoryRows(resource, filters = {}) {
   return rows
 }
 
-export function inventoryExportRows(products, branchId) {
+export function inventoryExportRows(products, branchId, branches = [], fallbackBranchName = '') {
+  const targetBranches = Array.isArray(branches) && branches.length
+    ? (branchId ? branches.filter(b => Number(b.id) === Number(branchId)) : branches)
+    : []
   return products.flatMap(product => {
-    const entries = branchId ? (product.inventory || []).filter(entry => Number(entry.branch_id) === Number(branchId)) : product.inventory || []
-    return (entries.length ? entries : [{ branch_name: branchId ? 'Cơ sở của bạn' : 'Chưa có tồn kho', quantity: 0 }]).map(entry => ({ name: product.name, unit: product.unit, branch_name: entry.branch_name || 'Cơ sở của bạn', quantity: entry.quantity ?? 0 }))
+    const inventory = product.inventory || []
+    if (targetBranches.length) {
+      return targetBranches.map(branch => {
+        const entry = inventory.find(item => Number(item.branch_id) === Number(branch.id))
+        return {
+          product_id: product.id,
+          branch_id: branch.id,
+          name: product.name,
+          unit: product.unit,
+          branch_name: entry?.branch_name || branch.name,
+          quantity: entry?.quantity ?? 0,
+        }
+      })
+    }
+    const entries = branchId ? inventory.filter(entry => Number(entry.branch_id) === Number(branchId)) : inventory
+    if (entries.length) {
+      return entries.map(entry => ({
+        product_id: product.id,
+        branch_id: entry.branch_id,
+        name: product.name,
+        unit: product.unit,
+        branch_name: entry.branch_name || fallbackBranchName || 'Cơ sở của bạn',
+        quantity: entry.quantity ?? 0,
+      }))
+    }
+    return [{
+      product_id: product.id,
+      branch_id: branchId || null,
+      name: product.name,
+      unit: product.unit,
+      branch_name: fallbackBranchName || (branchId ? 'Cơ sở của bạn' : 'Chưa có tồn kho'),
+      quantity: 0,
+    }]
   })
 }
 

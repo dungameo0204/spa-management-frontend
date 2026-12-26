@@ -11,7 +11,7 @@ import { exportTable } from '../utils/exportTable'
 vi.mock('../auth/AuthProvider', () => ({ useAuth: () => ({ user: { id: 1, system_role: 'MANAGER' } }) }))
 vi.mock('../components/AppShell', () => ({ useBranch: () => ({ branchId: '2' }) }))
 vi.mock('../utils/exportTable', () => ({ exportTable: vi.fn() }))
-vi.mock('../api/resources', () => ({ listResource: vi.fn(), getResource: vi.fn(async () => ({ histories: [] })), createResource: vi.fn(), updateResource: vi.fn(), deleteResource: vi.fn(), restoreResource: vi.fn(), getCustomerOverview: vi.fn(), getReportDetails: vi.fn(), executeTreatment: vi.fn(), assignTreatmentStaffs: vi.fn(), undoTreatmentExecution: vi.fn() }))
+vi.mock('../api/resources', () => ({ listResource: vi.fn(), getResource: vi.fn(async () => ({ histories: [] })), createResource: vi.fn(), updateResource: vi.fn(), deleteResource: vi.fn(), restoreResource: vi.fn(), getCustomerOverview: vi.fn(), getReportDetails: vi.fn(), executeTreatment: vi.fn(), assignTreatmentStaffs: vi.fn(), undoTreatmentExecution: vi.fn(), createInventoryAdjustment: vi.fn(), listInventoryAdjustments: vi.fn(async () => ({ data: [], total: 0, totalPages: 1 })), getInventoryAdjustment: vi.fn() }))
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -39,6 +39,6 @@ it('exports all stock pages for only the selected branch', async () => {
   await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất Excel' })).toBeEnabled())
   await userEvent.click(screen.getByRole('button', { name: 'Xuất Excel' }))
   await waitFor(() => expect(exportTable).toHaveBeenCalledTimes(1))
-  expect(exportTable.mock.calls[0][0].rows).toEqual([1, 2].map(page => ({ name: `Kem ${page}`, branch_name: 'B', quantity: 3, unit: undefined })))
+  expect(exportTable.mock.calls[0][0].rows).toEqual([1, 2].map(page => ({ product_id: page, branch_id: 2, name: `Kem ${page}`, branch_name: 'B', quantity: 3, unit: undefined })))
   expect(listResource).toHaveBeenCalledWith('products', { is_product: 1, search: '' }, 2, 100)
 })

@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { FileText } from 'lucide-react'
 import { executeTreatment } from '../api/resources'
 import { canExecuteCard, treatmentCards } from '../utils/todayTreatments'
 import { today } from '../utils/format'
-import InvoiceChildStaffPicker from './InvoiceChildStaffPicker'
+import RoleStaffPicker from './RoleStaffPicker'
 import MobileSelect from './MobileSelect'
 import ConfirmDialog from './ConfirmDialog'
 import DateInput from './DateInput'
 import { useBranchCatalog } from '../hooks/useProductCatalog'
+import { useIsMobile } from '../hooks/useIsMobile'
 
 export default function TreatmentExecution({ card, user, branchId, onUpdated, onCancel, initialSelectedIds = [] }) {
+  const isMobile = useIsMobile()
   const manager = user?.system_role === 'MANAGER', grouped = Boolean(card.children?.length)
   const available = treatmentCards(card).filter(canExecuteCard)
 
@@ -34,7 +37,7 @@ export default function TreatmentExecution({ card, user, branchId, onUpdated, on
 
   async function submit() {
     if (busy.current || blocked || !navigator.onLine) return
-    if (!chosen.length || !branch || !date) { setMessage('Chọn dịch vụ, cơ sở và ngày thực hiện.'); return }
+    if (!chosen.length || !branch || !date) { setMessage('Vui lòng chọn dịch vụ, cơ sở và ngày thực hiện.'); return }
     if (new TextEncoder().encode(note).length > 65535) { setMessage('Ghi chú tối đa 65535 byte UTF-8.'); return }
     busy.current = true; setPending(true); setMessage('')
     try {
@@ -61,82 +64,137 @@ export default function TreatmentExecution({ card, user, branchId, onUpdated, on
       setBlocked(true)
       setMessage(`${error.message}. Dừng gửi để tránh trừ buổi trùng. Kiểm tra lịch sử trước khi mở lại.`)
     } finally {
-      await Promise.allSettled(['treatments', 'dashboard-treatments', 'appointments'].map(key => qc.invalidateQueries({ queryKey: [key] })))
+      await Promise.allSettled(['treatments', 'treatment-customers', 'dashboard-treatments', 'appointments'].map(key => qc.invalidateQueries({ queryKey: [key] })))
       busy.current = false; setPending(false)
     }
   }
 
-  return <div className={`treatment-execution-form ${grouped ? 'is-grouped-form' : 'is-single-form'}`}>
-    <fieldset disabled={pending || blocked}>
-      {grouped ? (
-        <div className="treatment-execution-split">
-          <div className="treatment-execution-left-col">
-            {available.map(item => <div className="treatment-child-execution is-child" key={item.id}>
-              <div className="treatment-child-execution-row">
-                <label className="treatment-child-label">
-                  <input
-                    aria-label={item.product_name}
-                    type="checkbox"
-                    checked={Object.hasOwn(selected, item.id)}
-                    onChange={event => setSelected(current => {
-                      const next = { ...current };
-                      if (event.target.checked) next[item.id] = [];
-                      else delete next[item.id];
-                      return next;
-                    })}
-                  />
-                  <span className="treatment-child-name">{item.product_name}</span>
-                </label>
-                <span className="treatment-session-count">{item.remaining_sessions === null ? 'Trọn đời' : `${item.remaining_sessions}/${item.total_sessions} buổi`}</span>
-                {Object.hasOwn(selected, item.id) ? (
-                  <div className="treatment-child-staff-inline">
-                    <InvoiceChildStaffPicker name={item.product_name} selected={selected[item.id]} onChange={staffs => setSelected(current => ({ ...current, [item.id]: staffs }))} branchId={branch || 'required'} />
+  return (
+    <div className={`te-modern-form ${grouped ? 'is-grouped-form' : 'is-single-form'}${isMobile ? ' is-mobile' : ' is-desktop'}`}>
+      <fieldset disabled={pending || blocked} className="te-modern-fieldset">
+        {grouped && (
+          <div className="te-children-list">
+            {available.map(item => {
+              const checked = Object.hasOwn(selected, item.id)
+              return (
+                <div className={`te-child-item${checked ? ' is-checked' : ''}`} key={item.id}>
+                  <div className="te-child-top">
+                    <label className="te-child-label">
+                      <input
+                        aria-label={item.product_name}
+                        type="checkbox"
+                        checked={checked}
+                        onChange={event => setSelected(current => {
+                          const next = { ...current }
+                          if (event.target.checked) next[item.id] = []
+                          else delete next[item.id]
+                          return next
+                        })}
+                      />
+                      <span className="te-child-name">{item.product_name}</span>
+                    </label>
+                    <span className="te-child-badge">
+                      {item.remaining_sessions === null ? 'Trọn đời' : `Còn ${item.remaining_sessions}/${item.total_sessions}`}
+                    </span>
+                    {!isMobile && checked && (
+                      <div className="te-child-staff-inline">
+                        <RoleStaffPicker
+                          label={`Nhân viên · ${item.product_name}`}
+                          selected={selected[item.id] || []}
+                          onChange={staffs => setSelected(current => ({ ...current, [item.id]: staffs }))}
+                          branchId={branch || 'required'}
+                        />
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <span className="treatment-child-staff-placeholder" aria-hidden="true" />
-                )}
-              </div>
-            </div>)}
+                  {isMobile && checked && (
+                    <div className="te-child-staff">
+                      <RoleStaffPicker
+                        label={`Nhân viên · ${item.product_name}`}
+                        selected={selected[item.id] || []}
+                        onChange={staffs => setSelected(current => ({ ...current, [item.id]: staffs }))}
+                        branchId={branch || 'required'}
+                      />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
-          <div className="treatment-execution-right-col">
-            <div className="treatment-execution-controls-row">
-              <div className={`treatment-execution-manager-row${manager ? '' : ' no-branch'}`}>
-                {manager && <label className="field compact-field branch-field"><span>Cơ sở thực hiện</span><MobileSelect aria-label="Cơ sở thực hiện" value={branch} onChange={event => { setBranch(event.target.value); setSelected(current => Object.fromEntries(Object.keys(current).map(id => [id, []]))) }}><option value="">Chọn cơ sở</option>{branches.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</MobileSelect></label>}
-                <label className="field compact-field date-field"><span>Ngày thực hiện</span><DateInput aria-label="Ngày thực hiện" required value={date} onChange={setDate} /></label>
-              </div>
-              <div className="treatment-session-tools">
-                <button type="button" className={`session-followup-button${note.trim() ? ' has-value' : ''}`} onClick={() => setMetadataOpen(open => !open)}>{metadataOpen ? 'Ẩn ghi chú' : note.trim() ? 'Ghi chú ✓' : 'Ghi chú'}</button>
-              </div>
-            </div>
-            {metadataOpen && <label className="field treatment-execution-note">Ghi chú buổi thực hiện<textarea rows={2} value={note} onChange={event => setNote(event.target.value)} placeholder="Lưu ý cho lần thực hiện này…" /></label>}
-          </div>
-        </div>
-      ) : (
-        /* Staff selection precedes the shared note/signature tools. */
-        <div className="treatment-single-execution-row">
-          <div className={`treatment-execution-manager-row is-single-manager${manager ? '' : ' no-branch'}`}>
-            {manager && <label className="field compact-field branch-field"><span>Cơ sở thực hiện</span><MobileSelect aria-label="Cơ sở thực hiện" value={branch} onChange={event => { setBranch(event.target.value); setSelected(current => Object.fromEntries(Object.keys(current).map(id => [id, []]))) }}><option value="">Chọn cơ sở</option>{branches.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</MobileSelect></label>}
-            <label className="field compact-field date-field"><span>Ngày thực hiện</span><DateInput aria-label="Ngày thực hiện" required value={date} onChange={setDate} /></label>
-          </div>
-          {available[0] && Object.hasOwn(selected, available[0].id) && (
-            <div className="treatment-single-staff">
-              <InvoiceChildStaffPicker name={available[0].product_name} selected={selected[available[0].id]} onChange={staffs => setSelected({ [available[0].id]: staffs })} branchId={branch || 'required'} />
-            </div>
+        )}
+
+        <div className={`te-controls-grid${manager ? '' : ' is-single-col'}`}>
+          {manager && (
+            <label className="field te-field">
+              <span>Cơ sở thực hiện</span>
+              <MobileSelect
+                aria-label="Cơ sở thực hiện"
+                value={branch}
+                onChange={event => {
+                  setBranch(event.target.value)
+                  setSelected(current => Object.fromEntries(Object.keys(current).map(id => [id, []])))
+                }}
+              >
+                <option value="">Chọn cơ sở</option>
+                {branches.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </MobileSelect>
+            </label>
           )}
-          <div className="treatment-single-actions"><button type="button" className="btn secondary" disabled={pending} onClick={onCancel}>Đóng</button><button type="button" className="btn primary" disabled={pending || blocked || !chosen.length || !navigator.onLine} onClick={() => submit()}>{pending ? 'Đang ghi nhận...' : 'Xác nhận'}</button></div>
+          <label className="field te-field">
+            <span>Ngày thực hiện</span>
+            <DateInput aria-label="Ngày thực hiện" required value={date} onChange={setDate} />
+          </label>
         </div>
-      )}
 
-      {!grouped && <div className="treatment-session-tools">
-        <button type="button" className={`session-followup-button${note.trim() ? ' has-value' : ''}`} onClick={() => setMetadataOpen(open => !open)}>{metadataOpen ? 'Ẩn ghi chú' : note.trim() ? 'Ghi chú ✓' : 'Ghi chú'}</button>
-      </div>}
-      {!grouped && metadataOpen && (
-        <label className="field treatment-execution-note treatment-single-note">Ghi chú buổi thực hiện<textarea rows={2} value={note} onChange={event => setNote(event.target.value)} placeholder="Lưu ý cho lần thực hiện này…" /></label>
-      )}
-    </fieldset>
+        {!grouped && available[0] && (
+          <div className="te-single-staff">
+            <RoleStaffPicker
+              selected={selected[available[0].id] || []}
+              onChange={staffs => setSelected(current => ({ ...current, [available[0].id]: staffs }))}
+              branchId={branch || 'required'}
+            />
+          </div>
+        )}
 
-    {message && <p role="status" className="session-dialog-message">{message}</p>}
-    {grouped && <div className="treatment-execution-actions"><button type="button" className="btn secondary" disabled={pending} onClick={onCancel}>Đóng</button><button type="button" className="btn primary" disabled={pending || blocked || !chosen.length || !navigator.onLine} onClick={() => submit()}>{pending ? 'Đang ghi nhận...' : 'Xác nhận'}</button></div>}
-    
-  </div>
+        {metadataOpen && (
+          <label className="field te-note-field">
+            <span>Ghi chú buổi thực hiện</span>
+            <textarea
+              rows={2}
+              value={note}
+              onChange={event => setNote(event.target.value)}
+              placeholder="Lưu ý cho lần thực hiện này…"
+            />
+          </label>
+        )}
+      </fieldset>
+
+      {message && <p role="alert" className="form-alert te-alert">{message}</p>}
+
+      <div className="te-footer">
+        <button
+          type="button"
+          className={`te-note-toggle${note.trim() ? ' has-value' : ''}`}
+          disabled={pending || blocked}
+          onClick={() => setMetadataOpen(open => !open)}
+        >
+          <FileText size={14} aria-hidden="true" />
+          <span>{metadataOpen ? 'Ẩn ghi chú' : note.trim() ? 'Ghi chú ✓' : 'Ghi chú'}</span>
+        </button>
+        <div className="te-footer-actions">
+          <button type="button" className="btn secondary" disabled={pending} onClick={onCancel}>Đóng</button>
+          <button
+            type="button"
+            className="btn primary"
+            disabled={pending || blocked || !chosen.length || !branch || !date || !navigator.onLine}
+            onClick={submit}
+          >
+            {pending ? 'Đang lưu…' : 'Xác nhận'}
+          </button>
+        </div>
+      </div>
+
+      {!navigator.onLine && <ConfirmDialog title="Đang mất kết nối" message="Kết nối lại mạng trước khi xác nhận thực hiện buổi." onCancel={() => {}} onConfirm={() => {}} />}
+    </div>
+  )
 }

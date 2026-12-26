@@ -10,6 +10,7 @@ import DailyRevenueTable from '../components/DailyRevenueTable'
 import StaffEarnings from '../components/StaffEarnings'
 import RefreshButton from '../components/RefreshButton'
 import DateInput from '../components/DateInput'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { getRevenue, getReportDetails, getResource, getProductRevenue, getProductInvoices } from '../api/resources'
 import { formatCurrency, formatSpaDate, today } from '../utils/format'
 import { validateDateRange } from '../utils/validation'
@@ -74,12 +75,12 @@ function BreakdownDonutCard({ title, subtitle, total, totalLabel, items, loading
               />
             ))}
           </svg>
-          <div className="report-donut-center">
+          <div className="report-donut-center" style={active ? { '--row-color': active.color, '--row-color-dark': active.darkColor || active.color } : undefined}>
             {loading ? (
               <span>Đang tải...</span>
             ) : active ? (
               <>
-                <strong style={{ color: active.color }}>{active.share}%</strong>
+                <strong>{active.share}%</strong>
                 <span>{active.shortLabel || active.label}</span>
               </>
             ) : (
@@ -97,7 +98,7 @@ function BreakdownDonutCard({ title, subtitle, total, totalLabel, items, loading
               className={`report-legend-item${activeIndex === seg.index ? ' is-active' : ''}`}
               aria-pressed={selected === seg.index}
               key={seg.label}
-              style={{ '--row-color': seg.color }}
+              style={{ '--row-color': seg.color, '--row-color-dark': seg.darkColor || seg.color }}
               onClick={() => toggleSelect(seg.index)}
               onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(seg.index) }}
               onPointerLeave={event => { if (event.pointerType === 'mouse') setHovered(null) }}
@@ -127,6 +128,7 @@ const showDocumentField = (detail, kind, key, value) => value != null && typeof 
 const paymentMethodLabels = { CASH: 'Tiền mặt', TRANSFER: 'Chuyển khoản', CARD: 'Thẻ' }
 
 export default function ReportsPage() {
+  const isMobile = useIsMobile()
   const { branchId } = useBranch()
   const queryClient = useQueryClient()
   const [startDate, setStartDate] = useState(`${today().slice(0, 7)}-01`), [endDate, setEndDate] = useState(today()), [type, setType] = useState('invoices'), [page, setPage] = useState(1), [productPage, setProductPage] = useState(1), [product, setProduct] = useState(null), [invoicePage, setInvoicePage] = useState(1), [detail, setDetail] = useState(null), [detailKind, setDetailKind] = useState(null), [detailError, setDetailError] = useState(''), [exporting, setExporting] = useState(false), [detailSearch, setDetailSearch] = useState(''), [productSearch, setProductSearch] = useState('')
@@ -179,23 +181,23 @@ export default function ReportsPage() {
     { key: 'net', tone: 'is-net', icon: Scale, label: 'Dòng tiền thuần', value: summary.data?.netCashFlow, note: 'Thực thu trừ tổng chi · Không phải lợi nhuận' },
   ]
   const revenueBreakdown = [
-    { label: 'Doanh thu dịch vụ', shortLabel: 'Dịch vụ', value: summary.data?.serviceRevenue, note: 'Dịch vụ sau chiết khấu', color: '#1d6496' },
-    { label: 'Doanh thu sản phẩm', shortLabel: 'Sản phẩm', value: summary.data?.productRevenue, note: 'Hàng hóa sau chiết khấu', color: '#0ea5a4' },
-    { label: 'Doanh thu thu nợ cũ', shortLabel: 'Thu nợ cũ', value: summary.data?.legacyDebtRevenue, note: 'Nợ cũ không có hóa đơn', color: '#d97706' },
+    { label: 'Doanh thu dịch vụ', shortLabel: 'Dịch vụ', value: summary.data?.serviceRevenue, note: 'Dịch vụ sau chiết khấu', color: '#1d6496', darkColor: '#7cc4fa' },
+    { label: 'Doanh thu sản phẩm', shortLabel: 'Sản phẩm', value: summary.data?.productRevenue, note: 'Hàng hóa sau chiết khấu', color: '#0ea5a4', darkColor: '#5eead4' },
+    { label: 'Doanh thu thu nợ cũ', shortLabel: 'Thu nợ cũ', value: summary.data?.legacyDebtRevenue, note: 'Nợ cũ không có hóa đơn', color: '#d97706', darkColor: '#fcd34d' },
   ]
   const receiptBreakdown = [
-    { label: 'Thực thu tiền mặt', shortLabel: 'Tiền mặt', value: receipts?.CASH, note: 'Thanh toán tiền mặt', color: '#15803d' },
-    { label: 'Thực thu chuyển khoản', shortLabel: 'Chuyển khoản', value: receipts?.TRANSFER, note: 'Chuyển khoản ngân hàng', color: '#2563eb' },
-    { label: 'Thực thu thẻ', shortLabel: 'Quẹt Thẻ', value: receipts?.CARD, note: 'Quẹt thẻ', color: '#7c3aed' },
-    ...(Number(receipts?.OTHER) > 0 ? [{ label: 'Thực thu khác / chưa xác định', shortLabel: 'Khác', value: receipts.OTHER, note: 'Dữ liệu cũ hoặc chưa chuẩn hóa', color: '#64748b' }] : []),
+    { label: 'Thực thu tiền mặt', shortLabel: 'Tiền mặt', value: receipts?.CASH, note: 'Thanh toán tiền mặt', color: '#15803d', darkColor: '#6ee7b7' },
+    { label: 'Thực thu chuyển khoản', shortLabel: 'Chuyển khoản', value: receipts?.TRANSFER, note: 'Chuyển khoản ngân hàng', color: '#2563eb', darkColor: '#93c5fd' },
+    { label: 'Thực thu thẻ', shortLabel: 'Quẹt Thẻ', value: receipts?.CARD, note: 'Quẹt thẻ', color: '#7c3aed', darkColor: '#c4b5fd' },
+    ...(Number(receipts?.OTHER) > 0 ? [{ label: 'Thực thu khác / chưa xác định', shortLabel: 'Khác', value: receipts.OTHER, note: 'Dữ liệu cũ hoặc chưa chuẩn hóa', color: '#64748b', darkColor: '#cbd5e1' }] : []),
   ]
   const keys = Object.keys(details.data?.data?.[0] || {}).filter(key => detailKeys.includes(key)).slice(0, 7)
   const refreshing = summary.isFetching || details.isFetching || products.isFetching || top.isFetching || productInvoices.isFetching
 
   return <div className="page">
     <div className="page-heading">
-      <div><span className="eyebrow">THẤU HIỂU ĐỂ PHÁT TRIỂN</span><h1>Báo cáo kinh doanh</h1><p>Nhìn rõ các con số, đưa ra quyết định tự tin hơn.</p></div>
-      <div className="page-heading-actions"><button className="btn secondary" disabled={!valid || exporting} onClick={download}>{exporting ? 'Đang xuất...' : 'Xuất Excel toàn kỳ'}</button></div>
+      <div><span className="eyebrow">THẤU HIỂU ĐỂ PHÁT TRIỂN</span><h1>{isMobile ? 'Báo cáo' : 'Báo cáo kinh doanh'}</h1><p>Nhìn rõ các con số, đưa ra quyết định tự tin hơn.</p></div>
+      <div className="page-heading-actions"><button className="btn secondary" disabled={!valid || exporting} onClick={download}>{exporting ? 'Đang xuất...' : isMobile ? 'Xuất Excel' : 'Xuất Excel toàn kỳ'}</button></div>
     </div>
     <div className="report-filters">
       <label className="field"><span>Từ ngày</span><DateInput aria-label="Từ ngày" value={startDate} onChange={value => { setStartDate(value); setPage(1); setProductPage(1) }} /></label>
@@ -253,7 +255,7 @@ export default function ReportsPage() {
       </>}
     </section>
     {detailError && <p className="form-alert">{detailError}</p>}
-    {product && <FormDrawer title={`Hóa đơn chứa ${product.product_name}`} onClose={() => setProduct(null)}><DataList data={productInvoices.data} columns={[{ key: 'invoice_id', label: 'Mã hóa đơn' }, { key: 'customer_name', label: 'Khách hàng' }, { key: 'invoice_date', label: 'Ngày hóa đơn', render: item => formatSpaDate(item.invoice_date) }, { key: 'quantity', label: 'Số lượng' }, { key: 'revenue', label: 'Doanh thu', render: item => formatCurrency(item.revenue) }]} search="" onSearch={() => {}} page={invoicePage} onPage={setInvoicePage} loading={productInvoices.isLoading} fetching={productInvoices.isFetching} error={productInvoices.error} onRetry={() => productInvoices.refetch()} onRow={item => openDetail(item, 'invoices')} /></FormDrawer>}
+    {product && <FormDrawer title={`Hóa đơn chứa ${product.product_name}`} onClose={() => setProduct(null)}><DataList data={productInvoices.data} columns={[{ key: 'customer_name', label: 'Khách hàng' }, { key: 'invoice_date', label: 'Ngày hóa đơn', render: item => formatSpaDate(item.invoice_date) }, { key: 'quantity', label: 'Số lượng' }, { key: 'invoice_id', label: 'Mã hóa đơn' }, { key: 'revenue', label: 'Doanh thu', render: item => formatCurrency(item.revenue) }]} search="" onSearch={() => {}} page={invoicePage} onPage={setInvoicePage} loading={productInvoices.isLoading} fetching={productInvoices.isFetching} error={productInvoices.error} onRetry={() => productInvoices.refetch()} onRow={item => openDetail(item, 'invoices')} /></FormDrawer>}
     {detail && <FormDrawer title="Chi tiết chứng từ" onClose={() => setDetail(null)}><div className="detail-list">{Object.entries(detail).filter(([key, value]) => showDocumentField(detail, detailKind, key, value)).map(([key, value]) => <div key={key}><span>{labelFor(key)}</span><strong>{isMoneyField(key) ? formatCurrency(value) : key.endsWith('_date') || key.endsWith('_at') ? formatSpaDate(value) : key === 'payment_method' ? (paymentMethodLabels[String(value).toUpperCase()] || String(value)) : typeof value === 'boolean' ? value ? 'Có' : 'Không' : String(value)}</strong></div>)}</div><ReportDocumentItems kind={detailKind} items={detail.items} /></FormDrawer>}
   </div>
 }

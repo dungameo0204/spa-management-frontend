@@ -51,316 +51,316 @@
 .today-treatments .today-treatments-status-row > .small-muted { margin:0; min-width:0; }
 .today-treatments .today-treatments-toolbar { display:flex; align-items:center; gap:8px; margin-left:auto; flex:0 0 auto; }
 .today-treatments .today-treatments-toolbar .list-count { color:var(--muted); font-size:12px; white-space:nowrap; }
-.today-treatments .today-treatments-toolbar .icon-btn { color:#2e6a58; border:1px solid #d0e4d9; background:#f7fcf8; }
-.today-treatments .today-treatments-toolbar .icon-btn:hover:not(:disabled) { color:#fff; border-color:#397866; background:#397866; box-shadow:0 3px 8px rgba(57,120,102,.15); }
+.today-treatments .today-treatments-toolbar .icon-btn { color:var(--sage); border:1px solid var(--line); background:var(--cream); }
+.today-treatments .today-treatments-toolbar .icon-btn:hover:not(:disabled) { color:var(--on-sage); border-color:var(--sage); background:var(--sage); box-shadow:0 3px 8px color-mix(in srgb, var(--sage) 22%, transparent); }
 
-
-/* Phân trang hiện đại, chuyên nghiệp */
-.today-treatments .today-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 4px 6px;
-  border-top: 1px solid var(--line);
-  background: transparent;
-  flex-wrap: wrap;
+/* Title & headcount pill */
+.tt-title-row { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.tt-title-row h2 { margin:0; }
+.tt-customer-count {
+  font-size:12px;
+  font-weight:650;
+  color:var(--sage);
+  background:var(--sage-light);
+  padding:2px 9px;
+  border-radius:999px;
+  white-space:nowrap;
 }
 
-.today-treatments .today-pagination-info {
-  font-size: 13px;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: 4px;
+/* Segmented control cho chế độ Theo ngày / Khoảng ngày */
+.today-treatments .today-filter-mode {
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  padding:2px;
+  border-radius:8px;
+  background:color-mix(in srgb, var(--cream) 80%, var(--line));
+  border:1px solid color-mix(in srgb, var(--line) 80%, transparent);
+}
+.today-treatments .tt-mode-btn {
+  border:0;
+  border-radius:6px;
+  padding:5px 11px;
+  min-height:28px;
+  font-size:12px;
+  font-weight:550;
+  color:var(--muted);
+  background:transparent;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:all .14s ease;
+}
+.today-treatments .tt-mode-btn.is-active {
+  background:var(--white);
+  color:var(--ink);
+  font-weight:650;
+  box-shadow:0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-.today-treatments .today-pagination-info strong {
-  color: var(--ink);
-  font-weight: 600;
+/* Staff chip button (Desktop + Mobile) */
+.tt-staff-chip-btn {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 9px;
+  border-radius:999px;
+  border:1px solid color-mix(in srgb, var(--sage) 25%, transparent);
+  background:var(--sage-light);
+  color:var(--sage);
+  font-size:11.5px;
+  font-weight:600;
+  cursor:pointer;
+  transition:filter .14s ease;
 }
-
-.today-treatments .today-pagination-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
+.tt-staff-chip-btn:hover { filter:brightness(.96); }
+.tt-staff-chip-btn.is-empty {
+  background:color-mix(in srgb, var(--gold) 18%, var(--white));
+  border-color:color-mix(in srgb, var(--gold) 40%, var(--line));
+  color:#7c5a18;
 }
-
-.today-treatments .today-page-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all .18s ease;
+[data-theme='dark'] .tt-staff-chip-btn {
+  background:var(--sage-light);
+  color:var(--sage);
+  border-color:color-mix(in srgb, var(--sage) 35%, transparent);
 }
-
-.today-treatments .today-page-btn:hover:not(:disabled) {
-  background: var(--cream);
-  border-color: var(--sage);
-  color: var(--sage);
-}
-
-.today-treatments .today-page-btn:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
-  background: var(--white);
-  color: var(--muted);
-  border-color: var(--line);
-}
-
-.today-treatments .today-page-numbers {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.today-treatments .today-page-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all .18s ease;
-}
-
-.today-treatments .today-page-num:hover:not(.is-active) {
-  background: var(--cream);
-  border-color: var(--sage);
-  color: var(--sage);
-}
-
-.today-treatments .today-page-num.is-active {
-  background: var(--sage);
-  border-color: var(--sage);
-  color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 2px 6px rgba(49, 94, 80, 0.25);
-  cursor: default;
-}
-
-.today-treatments .today-page-ellipsis {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 34px;
-  color: var(--muted);
-  font-size: 13px;
+[data-theme='dark'] .tt-staff-chip-btn.is-empty {
+  background:rgba(235, 206, 152, 0.14);
+  color:var(--gold);
+  border-color:rgba(235, 206, 152, 0.32);
 }
 
 @media(max-width: 700px) {
   .today-treatments .today-treatments-heading { align-items:flex-start; }
   .today-treatments .today-date-picker { width:100%; }
   .today-treatments .today-filter-controls { width:100%; justify-items:stretch; }
+  .today-treatments .today-filter-mode { width:fit-content; }
   .today-treatments .today-range-picker { width:100%; }
-  .today-treatments .today-treatments-status-row { align-items:flex-start; flex-direction:column; }
+  .today-treatments .today-treatments-status-row { align-items:flex-start; flex-direction:column; gap:8px; }
   .today-treatments .today-treatments-toolbar { margin-left:0; }
-  .today-treatments .today-pagination {
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-  }
-  .today-treatments .today-pagination-controls {
-    margin-left: 0;
-    width: 100%;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
 }
 
 @media(min-width:851px) {
   .today-treatments .today-staff-actions .role-staff-picker { margin-left:18px; }
 }
 
-/* Phone: preserve Xuly's sage palette while matching the compact Rosa treatment-card layout. */
+/* Mobile (< 768px): Native customer-grouped cards */
 @media (max-width:767px) {
-  .today-treatments .table-scroll { overflow:visible; width:100%; }
-  .today-treatments table,
-  .today-treatments tbody,
-  .today-treatments tr,
-  .today-treatments td { display:block; width:100%; min-width:0 !important; }
-  .today-treatments table { table-layout:auto; border-spacing:0 10px; }
-  .today-treatments thead { display:none; }
-
-  .today-treatments tr.today-treatment-group,
-  .today-treatments tr.today-treatment-standalone,
-  .today-treatments tr.today-treatment-child {
-    position:relative;
-    overflow:hidden;
-    border:1px solid var(--line);
-    border-radius:10px;
-  }
-  .today-treatments .today-treatment-group td,
-  .today-treatments .today-treatment-standalone td,
-  .today-treatments .today-treatment-child td {
-    min-height:0;
-    padding:8px 10px;
-    border:0;
-    border-left:0;
-    box-shadow:none;
-    text-align:left;
-    overflow-wrap:anywhere;
-  }
-  .today-treatments .today-treatment-group td::before,
-  .today-treatments .today-treatment-standalone td::before,
-  .today-treatments .today-treatment-child td::before { content:none; }
-
-  /* Group header: customer, package name/count and note remain a sage block. */
-  .today-treatments tr.today-treatment-group {
-    margin-top:10px;
-    border-bottom:0;
-    border-radius:10px 10px 0 0;
-    background:var(--sage-light);
-  }
-  .today-treatments .today-treatment-group td { background:var(--sage-light); }
-  .today-treatments .today-treatment-group td[data-label="Khách hàng"] {
-    padding-top:13px;
-    padding-bottom:4px;
-    color:var(--sage);
-    font-size:13px;
-    font-weight:750;
-  }
-  .today-treatments .today-treatment-group td:nth-child(2) { padding-top:0; padding-bottom:5px; }
-  .today-treatments .today-group-heading { gap:8px; }
-  .today-treatments .today-group-heading strong { color:var(--ink); font-size:13px; }
-  .today-treatments .today-group-heading small { font-size:11px; }
-  .today-treatments .today-treatment-group td[data-label="Ghi chú"] {
-    display:flex;
-    align-items:center;
-    gap:8px;
-    min-height:31px;
-    padding-top:5px;
-    border-top:1px solid color-mix(in srgb, var(--sage) 18%, transparent);
-  }
-
-  /* Child services extend the group card in a plain white list. */
-  .today-treatments .today-treatment-child {
-    border-top:0;
-    border-radius:0;
-    background:var(--white);
-  }
-  .today-treatments .today-treatment-child td[data-label="Khách hàng"],
-  .today-treatments .today-treatment-child td[data-label="Ghi chú"] { display:none; }
-  .today-treatments .today-treatment-child td[data-label="Dịch vụ"] {
-    display:flex;
-    align-items:center;
+  .tt-section {
+    padding:12px !important;
     gap:10px;
-    padding-top:11px;
-    padding-bottom:8px;
   }
-  .today-treatments .today-child-service { flex:1; min-width:0; }
-  .today-treatments .today-treatment-child td[data-label="Đã thực hiện"] {
-    position:absolute;
-    top:8px;
-    right:10px;
-    width:auto;
-    padding:0;
+  .tt-title-row h2 {
+    font-size:15.5px !important;
   }
-  .today-treatments .today-treatment-child td[data-label="Nhân viên thực hiện"] {
+  .tt-customer-count {
+    font-size:11px;
+    padding:1px 7px;
+  }
+  .tt-mobile-groups {
+    display:grid;
+    gap:8px;
+    margin:0 -2px;
+    padding:8px;
+    border-radius:12px;
+    background:var(--cream);
+    border:1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  }
+  .tt-mobile-day-head {
     display:flex;
     align-items:center;
     justify-content:space-between;
-    min-height:38px;
-    padding-top:7px;
-    padding-bottom:10px;
-    border-top:1px solid var(--line);
-    color:var(--muted);
+    gap:8px;
+    padding:4px 4px 2px;
     font-size:12px;
+    font-weight:650;
+    color:var(--sage);
   }
-  .today-treatments .today-treatment-child td[data-label="Nhân viên thực hiện"]::before { content:'Nhân viên thực hiện'; }
-  .today-treatments .today-treatment-child td[data-label="Nhân viên thực hiện"]::before,
-  .today-treatments .today-treatment-standalone td[data-label="Nhân viên thực hiện"]::before {
-    flex:0 0 auto;
+  .tt-mobile-group {
+    padding:10px 12px;
+    border-radius:12px;
+    background:var(--white);
+    border:1px solid color-mix(in srgb, var(--line) 65%, transparent);
+    box-shadow:0 2px 8px rgba(15, 23, 42, 0.045);
+    display:grid;
+    gap:4px;
+  }
+  .tt-mobile-group-head {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding-bottom:6px;
+    border-bottom:1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  }
+  .tt-mobile-group-head strong {
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:13.5px;
+    font-weight:650;
+    color:var(--ink);
+  }
+  .tt-mobile-group-head strong::before {
+    content:'';
+    width:6px;
+    height:6px;
+    border-radius:50%;
+    background:var(--sage);
+    flex:none;
+  }
+  .tt-mobile-count-pill {
+    font-size:10.5px;
+    font-weight:600;
+    color:var(--sage);
+    background:var(--sage-light);
+    padding:1px 7px;
+    border-radius:999px;
     white-space:nowrap;
   }
-
-  /* Standalone treatment: a complete sage card with its checkbox in the top-right corner. */
-  .today-treatments tr.today-treatment-standalone {
-    margin-top:10px;
-    background:var(--sage-light);
+  .tt-mobile-visit {
+    display:grid;
+    gap:2px;
   }
-  .today-treatments .today-treatment-standalone td { background:var(--sage-light); }
-  .today-treatments .today-treatment-standalone td[data-label="Khách hàng"] {
-    padding-top:14px;
-    padding-right:44px;
-    padding-bottom:5px;
-    color:var(--sage);
-    font-size:13px;
-    font-weight:750;
+  .tt-mobile-visit + .tt-mobile-visit {
+    margin-top:4px;
+    padding-top:6px;
+    border-top:1px solid color-mix(in srgb, var(--line) 60%, transparent);
   }
-  .today-treatments .today-treatment-standalone td[data-label="Dịch vụ"] {
-    padding-top:0;
-    padding-right:44px;
-    padding-bottom:7px;
-    color:var(--ink);
-    font-weight:700;
-  }
-  .today-treatments .today-treatment-standalone td[data-label="Đã thực hiện"] {
-    position:absolute;
-    top:17px;
-    right:10px;
-    width:auto;
-    padding:0;
-  }
-  .today-treatments .today-treatment-standalone td[data-label="Nhân viên thực hiện"] {
+  .tt-mobile-package-head {
     display:flex;
     align-items:center;
     justify-content:space-between;
-    min-height:36px;
-    padding-top:8px;
-    padding-bottom:7px;
-    border-top:1px solid color-mix(in srgb, var(--sage) 18%, transparent);
-    color:var(--muted);
-    font-size:12px;
+    gap:8px;
+    padding:4px 8px;
+    border-radius:8px;
+    background:var(--sage-light);
   }
-  .today-treatments .today-treatment-standalone td[data-label="Nhân viên thực hiện"]::before { content:'Nhân viên thực hiện'; }
-  .today-treatments .today-treatment-standalone td[data-label="Ghi chú"] {
+  .tt-mobile-package-info {
     display:flex;
-    align-items:center;
-    min-height:35px;
-    padding-top:7px;
-    border-top:1px solid color-mix(in srgb, var(--sage) 18%, transparent);
+    align-items:baseline;
+    gap:6px;
+    min-width:0;
+    flex:1;
   }
-
-  .today-treatments td[data-label="Đã thực hiện"] input {
-    display:block;
-    width:19px;
-    height:19px;
+  .tt-mobile-package-info strong {
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .tt-mobile-package-info small {
+    font-size:11px;
+    color:var(--muted);
+    white-space:nowrap;
+    flex:none;
+  }
+  .tt-mobile-row-wrap {
+    padding: 6px 0;
+  }
+  .tt-mobile-row-wrap + .tt-mobile-row-wrap {
+    border-top: 1px dashed color-mix(in srgb, var(--line) 60%, transparent);
+  }
+  .tt-mobile-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tt-mobile-row-note {
+    margin: 4px 0 0 25px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+    cursor: pointer;
+  }
+  .tt-mobile-row input[type='checkbox'] {
+    width:17px;
+    height:17px;
+    flex:none;
     margin:0;
     accent-color:var(--sage);
   }
-  .today-treatments .today-treatment-note { align-items:center; gap:8px; }
-  .today-treatments .today-treatment-note > span { flex:1; min-width:0; color:var(--muted); font-size:12px; }
-  .today-treatments .today-treatment-note .session-followup-button {
+  .tt-mobile-row-info {
+    display:grid;
+    gap:2px;
+    min-width:0;
+    flex:1;
+  }
+  .tt-mobile-row-title {
+    font-size:13px;
+    font-weight:500;
+    line-height:1.3;
+    color:var(--ink);
+  }
+  .tt-mobile-row-sub {
+    font-size:11.5px;
+    color:var(--muted);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .tt-mobile-row-actions {
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    flex:none;
+  }
+  .tt-mobile-staff-wrap {
+    flex:0 1 auto;
+    max-width:118px;
+    min-width:0;
+    text-align:right;
+  }
+  .tt-mobile-staff-wrap .tt-staff-chip-btn {
+    display:inline-block;
+    max-width:118px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    vertical-align:middle;
+  }
+  .tt-mobile-note-btn {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
     width:26px;
     min-width:26px;
     height:26px;
-    margin-left:auto;
     padding:0;
+    border-radius:7px;
   }
-  .today-treatments .today-staff-row {
+  .tt-mobile-staff-editor {
+    padding:8px;
+    border-radius:8px;
+    background:var(--cream);
     border:1px solid var(--line);
-    border-top:0;
-    border-radius:0 0 10px 10px;
-    background:var(--sage-light);
+    margin:2px 0 6px;
   }
-  .today-treatments .today-staff-row > td { display:block; padding:8px; border:0; background:transparent; text-align:left; }
-  .today-treatments .today-staff-row > td::before { content:none; }
+  .tt-mobile-staff-editor .today-staff-actions {
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    align-items:center;
+  }
+  .tt-mobile-staff-editor .role-staff-picker {
+    flex:1 1 100%;
+  }
+}
+
+[data-theme='dark'] .tt-mobile-group {
+  box-shadow:0 2px 10px rgba(0, 0, 0, 0.24);
+}
+
+[data-theme='dark'] .today-treatments .today-signature-preview img {
+  background:var(--white);
 }

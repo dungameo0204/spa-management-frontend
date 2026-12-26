@@ -14,10 +14,10 @@ it('sắp xếp ngày rồi giờ tăng dần, NULL cuối ngày, không coi 00:
   expect(rows.sort(compareBookings).map(row => row.id)).toEqual([1, 2, 4, 3, 5])
 })
 it('chuẩn hóa đúng payload NEW, không gửi field audit hoặc booking_time', () => {
-  expect(bookingPayload({ ...base, id: 12, booking_time: 'bad', consultation_total: '30000000' })).toEqual({
+  expect(bookingPayload({ ...base, id: 12, booking_time: 'bad', consultation_total: '30000000', booked_by_staff: ' Trang + Ánh ' })).toEqual({
     customer_type: 'NEW', customer_name: 'Lan', customer_phone: '0901234567', customer_id: null,
     branch_id: 1, product_id: null, arrival_date: '2026-11-01', arrival_time: null,
-    consultation_total: '30000000', promotion_note: null, note: null, status: 'PENDING',
+    consultation_total: '30000000', promotion_note: null, booked_by_staff: 'Trang + Ánh', note: null, status: 'PENDING',
   })
 })
 

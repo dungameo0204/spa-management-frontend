@@ -70,3 +70,6 @@ export const undoTreatmentExecution = id => request(`/api/treatments/execute/${i
 export const updateTreatmentHistoryNote = (id, note) => request(`/api/treatments/execute/${encodeURIComponent(id)}/note`, { method: 'PUT', body: { note } })
 export const updateTreatmentGroupNote = (id, note) => request(`/api/treatments/${encodeURIComponent(id)}/note`, { method: 'PUT', body: { note } })
 export const closeTreatment = (id, closure_note) => request(`/api/treatments/${encodeURIComponent(id)}/close`, { method: 'POST', body: { closure_note: closure_note || null } })
+export const createInventoryAdjustment = body => request('/api/inventory-operations/adjustments', { method: 'POST', body })
+export const listInventoryAdjustments = (filters = {}, page = 1, pageSize = 20) => request('/api/inventory-operations/adjustments', { query: { ...filters, page, pageSize } }).then(r => normalizePagedResponse(r, page, pageSize))
+export const getInventoryAdjustment = id => request(`/api/inventory-operations/adjustments/${encodeURIComponent(id)}`).then(r => r.data)

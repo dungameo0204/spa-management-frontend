@@ -3,7 +3,7 @@ import { getSkinImage } from '../api/resources'
 import { getCachedSkinBlob, setCachedSkinBlob } from '../utils/skinBlobCache'
 import { useAuth } from '../auth/AuthProvider'
 import useDialogFocus from './useDialogFocus'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Maximize2, Minus, Plus, X } from 'lucide-react'
 
 export default function SkinImageViewer({ customerId, selection, onClose }) {
   const { user } = useAuth()
@@ -166,14 +166,36 @@ export default function SkinImageViewer({ customerId, selection, onClose }) {
     }
   }, [source, error])
   return <div ref={ref} className="skin-viewer" role="dialog" aria-modal="true" aria-label="Xem ảnh da">
-    <div className="skin-viewer-toolbar"><button type="button" className="btn secondary" onClick={onClose}>Đóng ảnh</button><div className="skin-viewer-zoom"><button type="button" aria-label="Thu nhỏ" disabled={zoom <= 1} onClick={() => changeZoom(zoom - .25)}>−</button><output aria-label="Mức phóng đại">{Math.round(zoom * 100)}%</output><button type="button" aria-label="Phóng to" disabled={zoom >= 4} onClick={() => changeZoom(zoom + .25)}>+</button><button type="button" onClick={() => changeZoom(1)}>Vừa màn hình</button></div></div>
+    <div className="skin-viewer-toolbar">
+      <div className="skin-viewer-meta">
+        <strong title={name}>{name}</strong>
+        <span aria-live="polite">{index + 1} / {selection.images.length}</span>
+      </div>
+      <div className="skin-viewer-controls">
+        <div className="skin-viewer-zoom">
+          <button type="button" aria-label="Thu nhỏ" title="Thu nhỏ" disabled={zoom <= 1} onClick={() => changeZoom(zoom - .25)}><Minus size={16} aria-hidden="true" /></button>
+          <output aria-label="Mức phóng đại">{Math.round(zoom * 100)}%</output>
+          <button type="button" aria-label="Phóng to" title="Phóng to" disabled={zoom >= 4} onClick={() => changeZoom(zoom + .25)}><Plus size={16} aria-hidden="true" /></button>
+          <button type="button" className="skin-viewer-fit" title="Vừa màn hình" disabled={zoom === 1} onClick={() => changeZoom(1)}><Maximize2 size={14} aria-hidden="true" /><span>Vừa màn hình</span></button>
+        </div>
+        <button type="button" className="skin-viewer-close" aria-label="Đóng ảnh" title="Đóng ảnh (Esc)" onClick={onClose}><X size={20} aria-hidden="true" /></button>
+      </div>
+    </div>
     <div ref={stageRef} className={`skin-viewer-stage ${zoom > 1 ? 'is-zoomed' : ''}`} title="Lăn chuột để phóng to / thu nhỏ · Kéo để di chuyển ảnh" onDoubleClick={() => changeZoom(zoom > 1 ? 1 : 2)} onPointerDown={event => {
-      if (zoom <= 1 || !source) return
+      if (zoom <= 1 || !source || event.target.closest('button')) return
       drag.current = { x: event.clientX - offset.x, y: event.clientY - offset.y }
       event.currentTarget.setPointerCapture(event.pointerId)
     }} onPointerMove={event => { if (drag.current) setOffset({ x: event.clientX - drag.current.x, y: event.clientY - drag.current.y }) }} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>
+      {selection.images.length > 1 && <button type="button" className="skin-viewer-side-arrow is-prev" aria-label="Ảnh trước" disabled={index === 0} onClick={e => { e.stopPropagation(); navigate(-1) }}><ChevronLeft size={26} aria-hidden="true" /></button>}
       {error ? <div role="alert">Không tải được ảnh: {error}<button type="button" className="btn secondary" onClick={() => setAttempt(value => value + 1)}>Thử lại ảnh</button></div> : source ? <img src={source} alt={name} draggable={false} style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }} onError={() => setError('Ảnh hỏng hoặc không đọc được')} /> : <p role="status">Đang tải ảnh…</p>}
+      {selection.images.length > 1 && <button type="button" className="skin-viewer-side-arrow is-next" aria-label="Ảnh tiếp theo" disabled={index === selection.images.length - 1} onClick={e => { e.stopPropagation(); navigate(1) }}><ChevronRight size={26} aria-hidden="true" /></button>}
     </div>
-    <div className="skin-viewer-navigation"><button type="button" className="btn secondary skin-viewer-arrow" aria-label="Ảnh trước" disabled={index === 0} onClick={() => navigate(-1)}><ChevronLeft size={24} aria-hidden="true" /></button><span aria-live="polite">{index + 1} / {selection.images.length}</span><button type="button" className="btn secondary skin-viewer-arrow" aria-label="Ảnh tiếp theo" disabled={index === selection.images.length - 1} onClick={() => navigate(1)}><ChevronRight size={24} aria-hidden="true" /></button></div>
+    {selection.images.length > 1 && (
+      <div className="skin-viewer-navigation">
+        <button type="button" className="skin-viewer-arrow" aria-label="Ảnh trước" disabled={index === 0} onClick={() => navigate(-1)}><ChevronLeft size={22} aria-hidden="true" /></button>
+        <span>{index + 1} / {selection.images.length}</span>
+        <button type="button" className="skin-viewer-arrow" aria-label="Ảnh tiếp theo" disabled={index === selection.images.length - 1} onClick={() => navigate(1)}><ChevronRight size={22} aria-hidden="true" /></button>
+      </div>
+    )}
   </div>
 }

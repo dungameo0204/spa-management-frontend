@@ -10,3 +10,5 @@
 .daily-revenue-scroll tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--white); text-align: left; min-width: 115px; border-right: 1px solid var(--line); }
 .daily-revenue-scroll td::before { display: none; }
 .daily-revenue-scroll tbody tr:last-child > * { border-bottom: 0; }
+[data-theme='dark'] .daily-revenue-scroll thead th:first-child { background: var(--cream); }
+[data-theme='dark'] .daily-revenue-scroll tbody tr > :first-child { background: var(--white); color: var(--ink); }

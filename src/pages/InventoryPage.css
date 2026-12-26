@@ -1,0 +1,235 @@
+.inventory-tabs {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--line) 45%, var(--cream));
+}
+
+.inventory-tabs .btn {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+}
+
+.inventory-tabs .btn.active {
+  background: var(--white);
+  color: var(--sage);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme='dark'] .inventory-tabs {
+  background: #232d28;
+}
+
+[data-theme='dark'] .inventory-tabs .btn.active {
+  background: var(--white);
+  color: var(--sage);
+}
+
+.inventory-balance-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--sage-light) 55%, var(--white));
+}
+
+[data-theme='dark'] .inventory-balance-bar {
+  background: #26332c;
+}
+
+.inventory-balance-bar .field {
+  margin: 0;
+  min-width: 175px;
+}
+
+.inventory-balance-bar .balance-reason-field {
+  flex: 1 1 220px;
+  max-width: 360px;
+}
+
+.inventory-balance-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.inventory-balance-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inventory-balance-actions .btn {
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.inventory-balance-input {
+  width: 92px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.inventory-balance-input.is-changed {
+  border-color: var(--sage);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 18%, transparent);
+}
+
+.inventory-balance-input.is-invalid {
+  border-color: #c62828;
+  box-shadow: 0 0 0 2px rgba(198, 40, 40, 0.16);
+}
+
+[data-theme='dark'] .inventory-balance-input {
+  background: var(--cream);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.inventory-diff {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.inventory-diff.is-plus {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.inventory-diff.is-minus {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.inventory-diff.is-zero {
+  color: var(--muted);
+}
+
+[data-theme='dark'] .inventory-diff.is-plus {
+  color: #86efac;
+  background: #1d3f2c;
+}
+
+[data-theme='dark'] .inventory-diff.is-minus {
+  color: #fca5a5;
+  background: #462326;
+}
+
+/* Mobile balance list */
+.inv-mobile-balance-list {
+  display: grid;
+}
+
+.inv-mobile-balance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+
+.inv-mobile-balance-row:last-child {
+  border-bottom: 0;
+}
+
+.inv-mobile-balance-info {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.inv-mobile-balance-title {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inv-mobile-balance-sub {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.inv-mobile-balance-ctrl {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inv-mobile-balance-ctrl .inventory-balance-input {
+  width: 76px;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .inventory-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .inventory-balance-bar {
+    padding: 12px;
+  }
+  .inventory-balance-bar .field,
+  .inventory-balance-bar .balance-reason-field {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  .inventory-balance-actions {
+    margin-left: 0;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .inventory-balance-filter {
+    min-height: 34px !important;
+  }
+  .inventory-balance-btns {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+  }
+  .inventory-balance-btns .btn.secondary {
+    flex: none;
+  }
+  .inventory-balance-btns .btn.primary {
+    flex: 1;
+  }
+}

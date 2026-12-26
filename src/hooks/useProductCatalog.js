@@ -52,10 +52,16 @@ export function normalizeSearchText(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLocaleLowerCase('vi-VN').trim()
 }
 
+export function matchesSearchTokens(values, search) {
+  const tokens = normalizeSearchText(search).split(/\s+/).filter(Boolean)
+  if (!tokens.length) return true
+  const haystack = normalizeSearchText(Array.isArray(values) ? values.filter(Boolean).join(' ') : values)
+  return tokens.every(token => haystack.includes(token))
+}
+
 export function filterProductCatalog(items, search, filters = {}) {
-  const needle = normalizeSearchText(search)
   return (items || []).filter(item => Object.entries(filters).every(([key, value]) => value === '' || value == null || String(item[key]) === String(value)))
-    .filter(item => !needle || normalizeSearchText([item.name, item.code, item.sku].filter(Boolean).join(' ')).includes(needle))
+    .filter(item => matchesSearchTokens([item.name, item.code, item.sku], search))
 }
 
 export async function loadResourceCatalog(resource, signal) {

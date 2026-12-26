@@ -179,7 +179,7 @@
   font-size: 16px;
   font-weight: 800;
   line-height: 1.15;
-  color: var(--ink);
+  color: var(--row-color, var(--ink));
   font-variant-numeric: tabular-nums;
 }
 
@@ -317,16 +317,53 @@
   box-shadow: 0 4px 12px color-mix(in srgb, var(--sage) 28%, transparent);
 }
 
-[data-theme='dark'] .report-kpi-card.is-revenue { --kpi-soft: rgba(29, 100, 150, 0.22); }
-[data-theme='dark'] .report-kpi-card.is-receipt { --kpi-soft: rgba(21, 128, 61, 0.22); }
-[data-theme='dark'] .report-kpi-card.is-expense { --kpi-soft: rgba(194, 65, 12, 0.22); }
+[data-theme='dark'] .report-kpi-card.is-revenue { --kpi-accent: #60a5fa; --kpi-soft: rgba(96, 165, 250, 0.14); }
+[data-theme='dark'] .report-kpi-card.is-receipt { --kpi-accent: #4ade80; --kpi-soft: rgba(74, 222, 128, 0.14); }
+[data-theme='dark'] .report-kpi-card.is-expense { --kpi-accent: #fb923c; --kpi-soft: rgba(251, 146, 60, 0.14); }
+[data-theme='dark'] .report-kpi-card.is-net {
+  background: linear-gradient(155deg, var(--white) 0%, color-mix(in srgb, var(--sage-light) 70%, var(--cream)) 100%);
+}
+[data-theme='dark'] .report-donut-center strong {
+  color: var(--row-color-dark, var(--ink));
+}
+[data-theme='dark'] .report-legend-item.is-active {
+  background: color-mix(in srgb, var(--row-color-dark, var(--row-color, var(--sage))) 12%, var(--white));
+  border-color: color-mix(in srgb, var(--row-color-dark, var(--row-color, var(--sage))) 38%, var(--line));
+}
+[data-theme='dark'] .report-legend-pill {
+  color: var(--row-color-dark, var(--row-color, var(--sage)));
+  background: color-mix(in srgb, var(--row-color-dark, var(--row-color, var(--sage))) 16%, transparent);
+}
 [data-theme='dark'] .report-tabs {
-  background: color-mix(in srgb, var(--white) 80%, #000);
+  background: var(--cream);
 }
 [data-theme='dark'] .report-tabs button.active,
 [data-theme='dark'] .report-tabs button[aria-selected='true'] {
   background: var(--sage) !important;
-  color: #ffffff !important;
+  color: var(--on-sage, #14221c) !important;
+  border-color: var(--sage) !important;
+}
+
+.price-strike {
+  color: var(--muted);
+  font-size: 0.9em;
+  margin-left: 4px;
+}
+
+.discount-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fee2e2;
+  color: #b91c1c;
+  vertical-align: middle;
+}
+
+[data-theme='dark'] .discount-badge {
+  background: rgba(255, 170, 176, 0.14);
+  color: var(--danger);
 }
 
 @media (max-width: 1100px) {

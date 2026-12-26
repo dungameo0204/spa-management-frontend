@@ -42,8 +42,13 @@
 }
 @media (min-width: 601px) and (max-width: 850px) {
   .drawer.invoice-drawer .invoice-line-controls .product-entry-row,
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) { grid-template-columns: minmax(100px, 1fr) 104px 84px 48px 84px 94px; gap: 4px; }
-  .drawer.invoice-drawer .invoice-line-controls .invoice-quantity-options { width: 104px; min-width: 0; max-width: 104px; gap: 4px; }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) { grid-template-columns: minmax(100px, 1fr) 104px 84px 48px 84px 94px !important; gap: 4px !important; }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .product-picker-stack { grid-column: 1 !important; grid-row: 1 !important; padding-right: 0 !important; }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .invoice-quantity-options { grid-column: 2 !important; grid-row: 1 !important; width: 104px !important; min-width: 0 !important; max-width: 104px !important; gap: 4px !important; }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .money-field:first-of-type { grid-column: 3 !important; grid-row: 1 !important; }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .percent-field { grid-column: 4 !important; grid-row: 1 !important; }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .money-field:last-of-type { grid-column: 5 !important; grid-row: 1 !important; }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .line-total { grid-column: 6 !important; grid-row: 1 !important; display: flex !important; flex-direction: column !important; padding: 0 !important; border: 0 !important; background: none !important; }
   .drawer.invoice-drawer .invoice-lifetime-choice { width: 52px; min-width: 52px; height: auto; padding: 0; }
   .drawer.invoice-drawer .invoice-line-controls .invoice-line-actions-row { display: flex; flex-wrap: wrap; }
   .drawer.invoice-drawer .invoice-line-controls .invoice-line-execution-actions,
@@ -54,52 +59,145 @@
   .drawer.invoice-drawer .invoice-header-fields > .picker { grid-column: 1 / -1; }
   .drawer.invoice-drawer .invoice-header-fields > .field,
   .drawer.invoice-drawer .invoice-date-field .date-input { min-width: 0; width: 100%; max-width: 100%; }
+  .drawer.invoice-drawer .form-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; align-items: end; }
   .drawer.invoice-drawer .invoice-line-controls .product-entry-row,
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px 6px; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .product-picker-stack { grid-column: 1 / 7; padding: 0; max-width: none; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .invoice-quantity-options { grid-column: 7 / 9; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) > .product-picker-stack { grid-column: 1 / 6; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) > .invoice-quantity-options { grid-column: 6 / 10; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) .quantity-field { width: auto; min-width: 0; flex: 1; }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr) 56px minmax(0, 1fr);
+    gap: 8px 6px;
+    align-items: end;
+  }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .product-picker-stack,
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) > .product-picker-stack {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding: 0 !important;
+    max-width: none;
+  }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .invoice-quantity-options,
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) > .invoice-quantity-options {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    align-self: end;
+  }
+  .drawer.invoice-drawer .invoice-line-controls .invoice-quantity-options .quantity-field { width: 100%; min-width: 0; max-width: none; flex: 1; }
   .drawer.invoice-drawer .invoice-lifetime-choice { flex: 0 0 46px; width: 46px; min-width: 0; height: auto; padding: 0; gap: 3px; }
   .drawer.invoice-drawer .invoice-lifetime-choice span { height: 13px; line-height: 13px; white-space: nowrap; font-size: 9px; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .money-field:first-of-type { grid-column: 9 / 13; grid-row: 1; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) > .money-field:first-of-type { grid-column: 10 / 13; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .percent-field { grid-column: 1 / 4; grid-row: 2; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .money-field:last-of-type { grid-column: 4 / 8; grid-row: 2; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .line-total { grid-column: 8 / 13; grid-row: 2; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 0; background: none; border: 0; gap: 3px; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .line-total > span { height: 13px; line-height: 13px; padding: 0; margin: 0; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .line-total > strong { margin-top: 0; }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .money-field:first-of-type,
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) > .money-field:first-of-type {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .percent-field {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .money-field:last-of-type {
+    grid-column: 4;
+    grid-row: 2;
+  }
+  .drawer.invoice-drawer .invoice-line-controls .quantity-field input,
+  .drawer.invoice-drawer .invoice-line-controls .percent-field input {
+    padding: 6px 4px !important;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .drawer.invoice-drawer .invoice-line-controls .quantity-field input::-webkit-inner-spin-button,
+  .drawer.invoice-drawer .invoice-line-controls .quantity-field input::-webkit-outer-spin-button,
+  .drawer.invoice-drawer .invoice-line-controls .percent-field input::-webkit-inner-spin-button,
+  .drawer.invoice-drawer .invoice-line-controls .percent-field input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .line-total {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 2px 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    border-top: 1px dashed color-mix(in srgb, var(--line) 85%, transparent);
+    gap: 6px;
+  }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .line-total > span {
+    height: auto;
+    line-height: 1.3 !important;
+    padding: 0;
+    margin: 0;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    color: var(--muted);
+  }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .line-total > strong {
+    width: auto;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin-top: 0;
+    border: 0 !important;
+    background: transparent !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    color: var(--ink);
+  }
   .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .field,
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .line-total { width: 100%; min-width: 0; max-width: none; margin: 0; align-self: start; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .invoice-quantity-options { width: 100%; min-width: 0; max-width: none; align-self: start; }
-  .drawer.invoice-drawer .invoice-line-controls .invoice-quantity-options .quantity-field { width: 100%; min-width: 0; max-width: none; }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .line-total { width: 100%; min-width: 0; max-width: none; margin: 0; }
   .drawer.invoice-drawer .invoice-line-controls .invoice-lifetime-placeholder { display: none; }
   .drawer.invoice-drawer .invoice-line-controls .product-entry-row .field,
   .drawer.invoice-drawer .invoice-line-controls .product-entry-row label.field,
-  .drawer.invoice-drawer .invoice-line-controls .product-picker-stack .picker > label,
-  .drawer.invoice-drawer .invoice-line-controls .line-total span { line-height: 13px !important; font-size: 10px !important; gap: 3px; margin: 0; }
-  .drawer.invoice-drawer .invoice-line-controls .line-total strong { display: flex; align-items: center; justify-content: flex-end; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--sage-light); }
-  .drawer.invoice-drawer .invoice-line-controls .invoice-line-actions-row { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; width: 100%; min-width: 0; }
-  .drawer.invoice-drawer .invoice-line-controls .invoice-line-execution-actions { display: contents; }
+  .drawer.invoice-drawer .invoice-line-controls .product-picker-stack .picker > label { line-height: 13px !important; font-size: 11px !important; gap: 3px; margin: 0; white-space: nowrap; }
+  .drawer.invoice-drawer .invoice-line-controls .invoice-line-actions-row {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding-top: 6px;
+    border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  }
+  .drawer.invoice-drawer .invoice-line-controls .invoice-line-execution-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+  }
   .drawer.invoice-drawer .invoice-line-controls .invoice-line-execution-actions:empty { display: none; }
-  .drawer.invoice-drawer .invoice-line-controls .invoice-line-execution-actions .execution-controls { grid-column: 1 / -1; grid-row: 1; display: flex; justify-content: flex-end; min-width: 0; max-width: 100%; flex-wrap: wrap; }
-  .drawer.invoice-drawer .invoice-line-execution-actions > .invoice-session-actions { grid-column: 1; grid-row: 2; justify-self: end; margin: 0; }
-  .drawer.invoice-drawer .invoice-line-note-actions { grid-column: 2; grid-row: 2; display: flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; }
+  .drawer.invoice-drawer .invoice-line-controls .invoice-line-execution-actions .execution-controls {
+    display: flex;
+    justify-content: flex-start;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .drawer.invoice-drawer .invoice-line-controls .invoice-line-execution-actions > .invoice-session-actions { margin: 0; }
+  .drawer.invoice-drawer .invoice-line-note-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; margin-left: auto; }
   .drawer.invoice-drawer .invoice-line-note-actions > .invoice-session-actions { margin: 0; }
   .drawer.invoice-drawer .invoice-line-controls .invoice-line-top-actions { flex: none; width: auto; margin: 0; padding: 0; align-self: center; border: 0; }
   .drawer.invoice-drawer .invoice-line-note-actions button { height: 30px; min-height: 30px; align-self: center; }
 }
 @media (max-width: 360px) {
-  .drawer.invoice-drawer .invoice-line-controls .product-picker-stack .picker > label { min-height: 26px; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row > .money-field:first-of-type,
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row .quantity-field { padding-top: 13px; }
-  .drawer.invoice-drawer .invoice-line-controls .invoice-lifetime-choice { padding-top: 13px; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) > .product-picker-stack { grid-column: 1 / 5; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) > .invoice-quantity-options { grid-column: 5 / 9; gap: 3px; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) > .money-field:first-of-type { grid-column: 9 / 13; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row .quantity-field { display: grid; grid-template-rows: 26px 30px; align-items: end; padding-top: 0; white-space: normal; font-size: 9px !important; }
-  .drawer.invoice-drawer .invoice-line-controls .product-entry-row input:not([type=checkbox]) { padding-inline: 4px; font-size: 11px; }
-  .drawer.invoice-drawer .invoice-line-controls .invoice-lifetime-choice { flex-basis: 40px; width: 40px; }
-  .drawer.invoice-drawer .invoice-line-controls .invoice-lifetime-choice span { font-size: 8px; }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row,
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row:has(.invoice-lifetime-choice) {
+    grid-template-columns: 48px minmax(0, 1fr) 50px minmax(0, 1fr);
+    gap: 6px 4px;
+  }
+  .drawer.invoice-drawer .invoice-line-controls .product-entry-row input:not([type=checkbox]) { padding-inline: 4px; font-size: 12px; }
 }

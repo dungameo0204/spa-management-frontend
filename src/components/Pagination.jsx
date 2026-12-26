@@ -1,87 +1,124 @@
-import { useRef } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import './Pagination.css'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 
-export function getPageNumbers(current, total) {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-  if (current <= 4) return [1, 2, 3, 4, 5, '...', total]
-  if (current >= total - 3) return [1, '...', total - 4, total - 3, total - 2, total - 1, total]
-  return [1, '...', current - 1, current, current + 1, '...', total]
+export function getPageSlots(current, total) {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  if (current <= 3) {
+    return [1, 2, 3, 'ellipsis-end', total]
+  }
+  if (current >= total - 2) {
+    return [1, 'ellipsis-start', total - 2, total - 1, total]
+  }
+  return [1, 'ellipsis-start', current - 1, current, current + 1, 'ellipsis-end', total]
 }
 
-export default function Pagination({ page = 1, totalPages = 1, totalItems, pageSize, onChange, label = 'mục', className = '', compact = false }) {
-  const navRef = useRef(null)
-  if (totalPages <= 1 && (!totalItems || (pageSize && totalItems <= pageSize))) return null
+export default function Pagination({ page = 1, totalPages = 1, onPage, onChange }) {
+  const [jumpOpen, setJumpOpen] = useState(false)
+  const [jumpInput, setJumpInput] = useState('')
+  const goTo = onPage || onChange
+  const safeTotal = Math.max(1, Number(totalPages) || 1)
+  const safePage = Math.max(1, Math.min(Number(page) || 1, safeTotal))
 
-  const current = Math.min(Math.max(1, page), Math.max(1, totalPages))
-  const pages = Math.max(1, totalPages)
+  useEffect(() => {
+    if (!jumpOpen) return undefined
+    const onKeyDown = (e) => { if (e.key === 'Escape') setJumpOpen(false) }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [jumpOpen])
 
-  let startItem = null
-  let endItem = null
-  if (totalItems != null && pageSize) {
-    startItem = (current - 1) * pageSize + 1
-    endItem = Math.min(current * pageSize, totalItems)
-  }
+  if (safeTotal <= 1 && safePage <= 1) return null
 
-  function changePage(next) {
-    if (next === current) return
-    onChange(next)
-    if (!compact) {
-      const container = navRef.current?.closest('.section-card, .list-panel, .surface, .staff-group, .page, main')
-      container?.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
-    }
-  }
+  const slots = getPageSlots(safePage, safeTotal)
 
   return (
-    <nav ref={navRef} className={`app-pagination${compact ? ' app-pagination-compact' : ''} ${className}`.trim()} aria-label="Phân trang">
-      <div className="app-pagination-info">
-        {startItem && endItem ? (
-          <>Hiển thị <strong>{startItem} - {endItem}</strong> trong <strong>{totalItems}</strong> {label}</>
-        ) : (
-          <>Trang <strong>{current}</strong> / <strong>{pages}</strong>{totalItems ? ` (${totalItems} ${label})` : ''}</>
-        )}
-      </div>
-      <div className="app-pagination-controls">
+    <>
+      <nav className="pagination" aria-label="Phân trang">
         <button
           type="button"
-          className="app-page-btn app-page-prev"
-          disabled={current <= 1}
-          onClick={() => changePage(current - 1)}
+          className="pg-nav-btn"
           aria-label="Trang trước"
+          title="Trang trước"
+          disabled={safePage <= 1}
+          onClick={() => goTo?.(safePage - 1)}
         >
           <ChevronLeft size={16} />
-          <span>Trước</span>
         </button>
-        <div className="app-page-numbers">
-          {getPageNumbers(current, pages).map((p, idx) =>
-            p === '...' ? (
-              <span key={`dots-${idx}`} className="app-page-ellipsis">…</span>
-            ) : (
-              <button
-                key={`page-${p}`}
-                type="button"
-                className={`app-page-num${p === current ? ' is-active' : ''}`}
-                onClick={() => changePage(p)}
-                aria-current={p === current ? 'page' : undefined}
-                aria-label={`Trang ${p}`}
-              >
-                {p}
-              </button>
-            )
-          )}
-        </div>
+
+        {slots.map((slot) =>
+          typeof slot === 'string' ? (
+            <button
+              key={slot}
+              type="button"
+              className="pg-ellipsis-btn"
+              aria-label="Chuyển nhanh đến trang"
+              title="Bấm để nhập số trang"
+              onClick={() => { setJumpInput(''); setJumpOpen(true) }}
+            >
+              ···
+            </button>
+          ) : (
+            <button
+              key={slot}
+              type="button"
+              className={`pg-num-btn${slot === safePage ? ' is-active' : ''}`}
+              aria-label={`Trang ${slot}`}
+              aria-current={slot === safePage ? 'page' : undefined}
+              onClick={() => { if (slot !== safePage) goTo?.(slot) }}
+            >
+              {slot}
+            </button>
+          )
+        )}
+
         <button
           type="button"
-          className="app-page-btn app-page-next"
-          disabled={current >= pages}
-          onClick={() => changePage(current + 1)}
+          className="pg-nav-btn"
           aria-label="Trang sau"
+          title="Trang sau"
+          disabled={safePage >= safeTotal}
+          onClick={() => goTo?.(safePage + 1)}
         >
-          <span>Sau</span>
           <ChevronRight size={16} />
         </button>
-      </div>
-    </nav>
+      </nav>
+
+      {jumpOpen && createPortal(
+        <div className="pg-jump-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setJumpOpen(false) }}>
+          <section className="pg-jump-dialog" role="dialog" aria-modal="true" aria-label="Đi tới trang">
+            <header className="pg-jump-head">
+              <strong>Đi tới trang</strong>
+              <button type="button" className="icon-btn" aria-label="Đóng" onClick={() => setJumpOpen(false)}>
+                <X size={17} />
+              </button>
+            </header>
+            <form
+              className="pg-jump-form"
+              onSubmit={e => {
+                e.preventDefault()
+                const target = Math.max(1, Math.min(safeTotal, Number(jumpInput) || 1))
+                goTo?.(target)
+                setJumpOpen(false)
+              }}
+            >
+              <input
+                type="number"
+                min="1"
+                max={safeTotal}
+                inputMode="numeric"
+                value={jumpInput}
+                onChange={e => setJumpInput(e.target.value)}
+                placeholder={`1 – ${safeTotal}`}
+                aria-label="Nhập số trang"
+              />
+              <button type="submit" className="btn primary">Đi</button>
+            </form>
+          </section>
+        </div>,
+        document.body
+      )}
+    </>
   )
 }
-

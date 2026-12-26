@@ -15,7 +15,7 @@ export function saveReceiptSize(size) {
 }
 
 export default function ReceiptSizePicker({ value, onChange }) {
-  return <label className="field receipt-size-picker">Khổ giấy in
+  return <label className="field receipt-size-picker" style={{ width: 'auto', flex: '0 0 auto', margin: 0 }}>Khổ giấy in
     <MobileSelect value={value} onChange={e => { saveReceiptSize(e.target.value); onChange(e.target.value) }}>
       <option value="K57">K57 · máy in hóa đơn 57 mm</option>
       <option value="K80">K80 · máy in hóa đơn 80 mm</option>

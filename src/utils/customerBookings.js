@@ -52,7 +52,9 @@ export function bookingPayload(form) {
   if (form.arrival_time && !/^([01]\d|2[0-3]):(?:00|30)$/.test(form.arrival_time)) throw new Error('Giờ đến chỉ chọn theo mốc 30 phút.')
   const amount = String(form.consultation_total || '0')
   if (!/^\d+$/.test(amount) || Number(amount) > 9999999999999) throw new Error('Giá trị tư vấn phải là số tiền nguyên từ 0 đến 9.999.999.999.999 VNĐ.')
+  const bookedByStaff = String(form.booked_by_staff || '').trim()
   if (name.length > 255 || phone.length > 50) throw new Error('Tên tối đa 255 ký tự, số điện thoại tối đa 50 ký tự.')
+  if (bookedByStaff.length > 255) throw new Error('Nhân viên đặt lịch tối đa 255 ký tự.')
   for (const value of [form.note, form.promotion_note]) {
     if (new TextEncoder().encode(String(value || '').trim()).length > 65535) throw new Error('Ghi chú quá dài (tối đa 65.535 byte).')
   }
@@ -63,6 +65,7 @@ export function bookingPayload(form) {
     branch_id: Number(form.branch_id), product_id: form.product_id ? Number(form.product_id) : null,
     arrival_date: form.arrival_date, arrival_time: form.arrival_time || null,
     consultation_total: amount, promotion_note: String(form.promotion_note || '').trim() || null,
+    booked_by_staff: bookedByStaff || null,
     note: String(form.note || '').trim() || null, status: form.status || 'PENDING',
   }
 }
