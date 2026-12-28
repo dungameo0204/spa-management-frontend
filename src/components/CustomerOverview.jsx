@@ -93,6 +93,8 @@ export default function CustomerOverview({ customerId, overview, onOverview }) {
   const [tab, setTab] = useState('info')
   const [txFilter, setTxFilter] = useState('all')
   const [onlyDebtInvoices, setOnlyDebtInvoices] = useState(false)
+  const [expandedPurchases, setExpandedPurchases] = useState({})
+  const togglePurchaseExpand = key => setExpandedPurchases(prev => ({ ...prev, [key]: !prev[key] }))
   const [openInvoiceId, setOpenInvoiceId] = useState(null)
   const [purchaseFilter, setPurchaseFilter] = useState('all')
   const [showAllPurchases, setShowAllPurchases] = useState(false)
@@ -429,8 +431,23 @@ export default function CustomerOverview({ customerId, overview, onOverview }) {
                     {visiblePurchases.map((item, idx) => {
                       const isProduct = Number(item.is_product) === 1
                       const disc = getLineDiscountInfo(item)
+                      const rowKey = item.invoice_item_id || `${item.invoice_id}-${item.product_id || idx}`
+                      const expanded = Boolean(expandedPurchases[rowKey])
                       return (
-                        <div className="co-purchase-row" key={item.invoice_item_id || `${item.invoice_id}-${idx}`}>
+                        <div
+                          className={`co-purchase-row is-expandable${expanded ? ' is-expanded' : ''}`}
+                          key={rowKey}
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={expanded}
+                          onClick={() => togglePurchaseExpand(rowKey)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault()
+                              togglePurchaseExpand(rowKey)
+                            }
+                          }}
+                        >
                           <div className={`co-purchase-icon${isProduct ? ' is-product' : ' is-service'}`} aria-hidden="true">
                             {isProduct ? <Package size={15} /> : <Sparkles size={15} />}
                             <span className="co-purchase-qty">{Number(item.quantity || 1)}</span>

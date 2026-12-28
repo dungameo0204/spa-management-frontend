@@ -245,7 +245,7 @@ export default function ReportsPage() {
       <DataList data={products.data} columns={[{ key: 'product_name', label: 'Sản phẩm / dịch vụ' }, { key: 'is_product', label: 'Phân loại', render: item => Number(item.is_product) ? 'Sản phẩm' : 'Dịch vụ' }, { key: 'quantity', label: 'Số lượng' }, { key: 'revenue', label: 'Doanh thu', render: item => formatCurrency(item.revenue) }]} search={productSearch} onSearch={value => { setProductSearch(value); setProductPage(1) }} page={productPage} onPage={setProductPage} loading={products.isLoading} fetching={products.isFetching} error={products.error} onRetry={() => products.refetch()} onRow={item => { setProduct(item); setInvoicePage(1) }} toolbarActions={<RefreshButton label="Tải lại báo cáo" disabled={refreshing} onClick={refresh} />} />
     </section>
     <section className="section-card">
-      <div className="section-heading">
+      <div className="section-heading report-detail-head">
         <div><span className="eyebrow">CHI TIẾT THEO CHỨNG TỪ</span><h2>Giao dịch trong kỳ</h2></div>
         <div className="report-tabs" role="tablist">{Object.entries(tabs).map(([key, label]) => <button type="button" role="tab" aria-selected={type === key} className={type === key ? 'active' : ''} key={key} onClick={() => { setType(key); setPage(1) }}>{label}</button>)}</div>
       </div>

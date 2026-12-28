@@ -891,3 +891,57 @@ html{scrollbar-gutter:stable}
 @media (prefers-reduced-motion: reduce) {
   .festive-flake { animation: none; opacity: 0.45; top: 18%; }
 }
+
+/* Segmented filter for Appointments status (Tất cả / Chưa đến / Đã đến) */
+.appointment-status-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  margin: 0 0 12px;
+  border-radius: 9px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+}
+
+.appointment-status-filter button {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.appointment-status-filter button.is-active {
+  background: var(--sage);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+[data-theme='dark'] .appointment-status-filter {
+  background: var(--white);
+}
+
+[data-theme='dark'] .appointment-status-filter button.is-active {
+  background: var(--sage);
+  color: var(--on-sage, #14221c);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
+}
+
+@media (max-width: 767px) {
+  .appointment-status-filter {
+    display: flex;
+    width: 100%;
+    margin: 0 0 10px;
+  }
+  .appointment-status-filter button {
+    flex: 1;
+    padding: 7px 10px;
+    text-align: center;
+  }
+}

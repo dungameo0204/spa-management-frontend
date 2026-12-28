@@ -177,6 +177,17 @@
   white-space: nowrap;
 }
 
+.inv-mobile-balance-info.is-expandable {
+  cursor: pointer;
+}
+
+.inv-mobile-balance-info.is-expanded .inv-mobile-balance-title {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  word-break: break-word;
+}
+
 .inv-mobile-balance-sub {
   font-size: 12px;
   color: var(--muted);

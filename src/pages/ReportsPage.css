@@ -398,14 +398,41 @@
   .report-breakdown-card {
     padding: 14px 15px;
   }
-  .report-tabs {
-    width: 100%;
+  .report-detail-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
   }
-  .report-tabs button {
-    flex: 1 1 auto;
-    padding: 7px 10px;
-    font-size: 12.5px;
+  .report-detail-head > div:first-child {
+    text-align: left;
+    align-self: flex-start;
+  }
+  .report-detail-head .report-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 4px;
+    width: 100%;
+    border-radius: 10px;
+  }
+  .report-detail-head .report-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .report-detail-head .report-tabs button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 7px 13px;
+    font-size: 13px;
+    border-radius: 7px;
     text-align: center;
+  }
+  .report-total {
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
   }
 }
 

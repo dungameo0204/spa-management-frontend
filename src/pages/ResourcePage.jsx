@@ -72,12 +72,14 @@ export default function ResourcePage({ resource }) {
   useAutoDismiss(message, messageType, setMessage)
   const [commissionStart, setCommissionStart] = useState(`${today().slice(0, 7)}-01`), [commissionEnd, setCommissionEnd] = useState(today())
   const [startDate, setStartDate] = useState(''), [endDate, setEndDate] = useState('')
+  const [appointmentStatus, setAppointmentStatus] = useState('')
   const [overview, setOverview] = useState(null), [overviewLoading, setOverviewLoading] = useState(false)
   useEffect(() => { const id = setTimeout(() => { setSearch(searchInput); setPage(1) }, 350); return () => clearTimeout(id) }, [searchInput])
   useEffect(() => { setPage(1) }, [branchId, resource])
+  useEffect(() => { setAppointmentStatus('') }, [resource])
   const dated = ['appointments', 'expenses', 'commissions'].includes(resource)
   const validDates = !startDate || !endDate || startDate <= endDate
-  const filters = { search, ...(dated && startDate ? { startDate } : {}), ...(dated && endDate ? { endDate } : {}), ...(branchId && !['customers', 'products', 'roles', 'branches', 'users', 'treatments'].includes(resource) ? { branchId } : {}) }
+  const filters = { search, ...(dated && startDate ? { startDate } : {}), ...(dated && endDate ? { endDate } : {}), ...(resource === 'appointments' && appointmentStatus ? { status: appointmentStatus } : {}), ...(branchId && !['customers', 'products', 'roles', 'branches', 'users', 'treatments'].includes(resource) ? { branchId } : {}) }
   const query = useQuery({ queryKey: [resource, filters, page, commissionStart, commissionEnd], queryFn: ({ signal }) => resource === 'commissions' ? getReportDetails('commissions', { startDate: commissionStart, endDate: commissionEnd, ...(branchId ? { branchId } : {}) }, page) : listResource(resource, filters, page, 20, signal), enabled: validDates && (resource !== 'commissions' || commissionStart <= commissionEnd), placeholderData: (prev, prevQuery) => prevQuery?.queryKey?.[0] === resource ? prev : undefined })
   const visibleData = resource === 'commissions' && query.data ? { ...query.data, data: query.data.data.filter(item => [item.staff_name, item.product_name, item.customer_name, item.branch_name].some(value => String(value || '').toLocaleLowerCase().includes(searchInput.toLocaleLowerCase()))) } : query.data
   const lookups = {}
@@ -121,6 +123,26 @@ export default function ResourcePage({ resource }) {
   return <div className="page"><div className="page-heading"><div><span className="eyebrow">KHÔNG GIAN VẬN HÀNH</span><h1>{spec.heading || spec.title}</h1><p>Thông tin được đồng bộ trực tiếp từ spa của bạn.</p></div><div className="page-heading-actions">{['customers', 'products'].includes(resource) && <ExportTableButton disabled={query.isFetching || query.isError || searchInput !== search || !query.data?.data?.length} filename={directoryExportFilename(resource)} options={async () => directoryExportOptions(resource, await loadDirectoryRows(resource, filters), ['Tìm kiếm', search || 'Tất cả'])} />}{writable && <button className="btn primary" onClick={beginCreate}><Plus size={17} /> Thêm mới</button>}</div></div>{message && !selected && <div className={messageType === 'error' ? 'form-alert' : 'success-alert'} role={messageType === 'error' ? 'alert' : 'status'}>{message}</div>}
     {resource === 'commissions' ? <><DateRangeFilter startDate={commissionStart} endDate={commissionEnd} onChange={(start, end) => { setCommissionStart(start); setCommissionEnd(end); setPage(1) }} />{commissionStart <= commissionEnd ? <StaffEarnings key={`${commissionStart}-${commissionEnd}-${branchId}`} kind="commissions" range={{ startDate: commissionStart, endDate: commissionEnd, ...(branchId ? { branchId } : {}) }} /> : <p className="form-alert">Khoảng ngày không hợp lệ.</p>}<h3>Từng lượt phân công</h3></> : dated && <DateRangeFilter startDate={startDate} endDate={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); setPage(1) }} />}
     {!validDates && <p className="form-alert">Khoảng ngày không hợp lệ.</p>}
+    {resource === 'appointments' && (
+      <div className="appointment-status-filter" role="tablist" aria-label="Lọc trạng thái lịch hẹn">
+        {[
+          { value: '', label: 'Tất cả' },
+          { value: 'Khách chưa đến', label: 'Chưa đến' },
+          { value: 'Khách đã đến', label: 'Đã đến' },
+        ].map(opt => (
+          <button
+            key={opt.value || 'all'}
+            type="button"
+            role="tab"
+            aria-selected={appointmentStatus === opt.value}
+            className={appointmentStatus === opt.value ? 'is-active' : ''}
+            onClick={() => { setAppointmentStatus(opt.value); setPage(1) }}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+    )}
     <DataList data={visibleData} columns={cols} search={searchInput} onSearch={setSearchInput} page={page} onPage={setPage} loading={query.isLoading} fetching={query.isFetching} error={query.error} onRetry={() => query.refetch()} onRow={resource === 'commissions' ? undefined : openItem} toolbarActions={<RefreshButton label={`Tải lại ${spec.title.toLowerCase()}`} disabled={query.isFetching} onClick={() => query.refetch()} />} />
     {selected && <FormDrawer className={resource === 'customers' ? `customer-drawer ${editing ? '' : 'customer-detail-drawer'}` : resource === 'expenses' ? 'expense-drawer' : ''} title={selected.id ? (editing ? `Chỉnh sửa ${spec.title.toLowerCase()}` : `Chi tiết ${spec.title.toLowerCase()}`) : `Thêm ${spec.title.toLowerCase()}`} headerActions={selected.id && !editing && writable ? <><button type="button" className="icon-btn" aria-label="Sửa" title="Sửa" disabled={resource === 'products' && !selected._detailReady} onClick={() => setEditing(true)}><Pencil size={17} /></button>{(resource !== 'users' || selected.id !== user.id) && <button type="button" className="icon-btn is-danger" aria-label={selected.deleted_at ? 'Khôi phục' : 'Xóa'} title={selected.deleted_at ? 'Khôi phục' : 'Xóa'} onClick={() => setConfirmRemoval(true)}>{selected.deleted_at ? <RotateCcw size={17} /> : <Trash2 size={17} />}</button>}</> : null} onClose={() => setSelected(null)}>
       {message && <div className={messageType === 'error' ? 'form-alert' : 'success-alert'}>{message}</div>}

@@ -39,6 +39,8 @@ export default function InventoryPage() {
   const [balanceMode, setBalanceMode] = useState(false)
   const [balanceBranchId, setBalanceBranchId] = useState('')
   const [balanceDrafts, setBalanceDrafts] = useState({})
+  const [expandedBalanceItems, setExpandedBalanceItems] = useState({})
+  const toggleBalanceExpand = key => setExpandedBalanceItems(prev => ({ ...prev, [key]: !prev[key] }))
   const [balanceReason, setBalanceReason] = useState('')
   const [onlyChangedBalance, setOnlyChangedBalance] = useState(false)
   const [selectedAdj, setSelectedAdj] = useState(null)
@@ -338,9 +340,23 @@ export default function InventoryPage() {
                 const nextQty = hasDraft ? Number(draftRaw) : currentQty
                 const invalid = hasDraft && (!Number.isInteger(nextQty) || nextQty < 0)
                 const diff = hasDraft && !invalid ? nextQty - currentQty : 0
+                const expandKey = `${entry.product_id ?? entry.name}-${entry.branch_id ?? index}`
+                const expanded = Boolean(expandedBalanceItems[expandKey])
                 return (
-                  <div className="inv-mobile-balance-row" key={`${entry.product_id ?? entry.name}-${entry.branch_id ?? index}`}>
-                    <div className="inv-mobile-balance-info">
+                  <div className="inv-mobile-balance-row" key={expandKey}>
+                    <div
+                      className={`inv-mobile-balance-info is-expandable${expanded ? ' is-expanded' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={expanded}
+                      onClick={() => toggleBalanceExpand(expandKey)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          toggleBalanceExpand(expandKey)
+                        }
+                      }}
+                    >
                       <span className="inv-mobile-balance-title">{entry.name}</span>
                       <span className="inv-mobile-balance-sub">
                         {entry.branch_name} · Hiện có {currentQty}{entry.unit ? ` ${entry.unit}` : ''}

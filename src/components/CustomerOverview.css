@@ -983,6 +983,25 @@
   white-space: nowrap;
 }
 
+.co-purchase-row.is-expandable {
+  cursor: pointer;
+}
+
+.co-purchase-row.is-expandable:active {
+  background: color-mix(in srgb, var(--sage) 6%, transparent);
+}
+
+.co-purchase-row.is-expanded {
+  align-items: flex-start;
+}
+
+.co-purchase-row.is-expanded .co-purchase-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  word-break: break-word;
+}
+
 .co-purchase-sub {
   font-size: 11.5px;
   color: var(--muted);

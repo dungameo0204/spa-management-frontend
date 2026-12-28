@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2, Pencil } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
@@ -39,6 +39,8 @@ import '../styles/invoice-entry.css'
 import '../styles/invoice-responsive.css'
 export default function InvoicesPage() {
   const isMobile = useIsMobile()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const prefillCustomerId = searchParams.get('customerId')
   const { user } = useAuth(), { branchId } = useBranch(), manager = user.system_role === 'MANAGER', qc = useQueryClient()
   const [search, setSearch] = useState(''), [page, setPage] = useState(1), [selected, setSelected] = useState(null), [editing, setEditing] = useState(false), [form, setForm] = useState({}), [message, setMessage] = useState(''), [confirmDelete, setConfirmDelete] = useState(false)
   const [startDate, setStartDate] = useState(''), [endDate, setEndDate] = useState('')
@@ -50,6 +52,77 @@ export default function InvoicesPage() {
   const childIds = [...new Set((form.items || []).flatMap(line => (line.serviceChildren || []).filter(child => !child.existing).map(child => child.product_id)))]
   const childQueries = useQueries({ queries: childIds.map(id => ({ queryKey: ['products', 'child-service', id], queryFn: () => getResource('products', id), staleTime: 60_000, retry: false })) })
   const childrenUnavailable = childQueries.some(query => query.isPending || query.isError || !query.data || Number(query.data.is_product) || query.data.deleted_at)
+  const productStockIds = [...new Set((form.items || []).filter(line => line.product_id && Number(line.is_product)).map(line => Number(line.product_id)))]
+  const productStockQueries = useQueries({ queries: productStockIds.map(id => ({ queryKey: ['products', 'invoice-stock', id], queryFn: () => getResource('products', id), staleTime: 30_000 })) })
+  const productInventoryMap = useMemo(() => {
+    const map = new Map()
+    for (const q of productStockQueries) {
+      if (q.data?.id) map.set(Number(q.data.id), q)
+    }
+    return map
+  }, [productStockQueries])
+  const invoiceBranchId = Number(selected?.id ? (selected.branch_id || form.branch_id || branchId) : (manager ? (form.branch_id || branchId) : branchId)) || 0
+  const originalQtyByProduct = useMemo(() => {
+    const map = new Map()
+    if (!selected?.id || Number(selected.branch_id) !== invoiceBranchId) return map
+    for (const item of selected.items || []) {
+      const pid = Number(item.product_id)
+      if (!pid) continue
+      map.set(pid, (map.get(pid) || 0) + Number(item.quantity || 0))
+    }
+    return map
+  }, [selected, invoiceBranchId])
+  function stockHintText(item) {
+    if (!invoiceBranchId) return 'Chọn cơ sở để xem tồn kho'
+    const queryEntry = productInventoryMap.get(Number(item.product_id))
+    if (!queryEntry?.data && !item.inventory) {
+      if (queryEntry?.isError) return 'Tồn kho: Chưa tải được'
+      if (queryEntry?.isLoading || queryEntry?.isFetching) return 'Tồn kho: Đang tải...'
+    }
+    const inventory = queryEntry?.data?.inventory ?? item.inventory ?? []
+    const entry = inventory.find(e => Number(e.branch_id) === invoiceBranchId)
+    const currentQty = Number(entry?.quantity || 0)
+    const restoredQty = originalQtyByProduct.get(Number(item.product_id)) || 0
+    return `Tồn kho: ${currentQty + restoredQty}`
+  }
+  useEffect(() => {
+    if (!prefillCustomerId) return undefined
+    let cancelled = false
+    getResource('customers', prefillCustomerId).then(customer => {
+      if (cancelled) return
+      setSavedInvoiceId(null)
+      setSelected({})
+      setPrintAfterSave(false)
+      setCustomerDraft(null)
+      setEditing(true)
+      setMessage('')
+      setForm({
+        items: [],
+        invoice_date: today(),
+        discount_percent: 0,
+        discount_amount: 0,
+        useWallet: false,
+        paid_amount: undefined,
+        payment_method: 'CASH',
+        customer_id: customer.id,
+        customer_name: customer.fullname,
+        wallet_balance: Number(customer.wallet_balance || 0),
+        total_debt: Number(customer.total_debt || 0),
+      })
+    }).catch(err => {
+      if (!cancelled) {
+        setMessageType('error')
+        setMessage(`Không tải được thông tin khách hàng: ${err.message}`)
+      }
+    }).finally(() => {
+      if (!cancelled) {
+        const next = new URLSearchParams(searchParams)
+        next.delete('customerId')
+        setSearchParams(next, { replace: true })
+      }
+    })
+    return () => { cancelled = true }
+  }, [prefillCustomerId, searchParams, setSearchParams])
   const successRef = useRef(null)
   useEffect(() => {
     if (message && messageType === 'success' && selected) successRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' })
@@ -74,7 +147,7 @@ export default function InvoicesPage() {
 async function submit(e) { e?.preventDefault(); if (submitLock.current || saving || mutation.isPending || savedInvoiceId) return; if (childrenUnavailable) { setMessageType('error'); setMessage('Chưa tải được đầy đủ dịch vụ con. Vui lòng thử lại trước khi lưu.'); return } const error = (!selected.id ? validateInvoiceSessionMetadata(form.items, manager ? (form.branch_id || branchId) : branchId, staffs.data) : '') || validateInvoiceServiceGroups(form.items) || validateInvoiceDraft({ ...form, ...payment, total_amount: total }) || validateConsultants(form.items); if (error) { setMessageType('error'); return setMessage(error) } const body = { customer_id: Number(form.customer_id), items: form.items.map(line => ({ ...(selected.id && line.invoice_item_id != null ? { invoice_item_id: Number(line.invoice_item_id) } : {}), product_id: Number(line.product_id), quantity: Number(line.quantity), unit_price: Number(line.unit_price), ...invoiceServiceGroupPayload(line), ...discountPayload(line), consultants: invoiceConsultants(line).filter(c => c.staff_id).map(c => ({ staff_id: Number(c.staff_id), revenue_amount: Number(c.revenue_amount), role_type: c.role_type || 'Tư vấn' })) })), paid_amount: payment.paid_amount, wallet_used: payment.wallet_used, ...discountPayload(form), payment_method: form.payment_method || 'CASH', note: form.note || null }; if (form.invoice_date) body.invoice_date = selected.id ? toSqlDateTime(form.invoice_date) : `${form.invoice_date} 00:00:00`; if (manager && !selected.id) { if (!form.branch_id && !branchId) { setMessageType('error'); return setMessage('Vui lòng chọn chi nhánh lập hóa đơn.') } body.branch_id = Number(form.branch_id || branchId) } setMessage(''); if (selected.id) { mutation.mutate({ action: 'update', id: selected.id, body }); return } submitLock.current = true; setSaving(true); let invoiceId; try { const result = await createResource('invoices', body); invoiceId = result.invoiceId; if (!invoiceId) throw new Error('Hóa đơn đã gửi nhưng không nhận được mã hóa đơn. Kiểm tra danh sách trước khi tạo lại.'); setSavedInvoiceId(invoiceId); const skipped = await recordInvoiceSessions(invoiceId, form.items, manager ? Number(form.branch_id || branchId) : undefined, result.itemMappings); if (printAfterSave) await printSaved(invoiceId); setMessageType('success'); setMessage(skipped.length ? `Đã lưu hóa đơn thành công. Chưa ghi nhận làm ngay cho ${skipped.length} dòng dịch vụ vì chưa xác định được thẻ tương ứng. Mở Thẻ liệu trình để kiểm tra và ghi nhận buổi; không tạo lại hóa đơn.` : 'Đã lưu hóa đơn thành công và ghi nhận các buổi đã chọn.') } catch (err) { setMessageType('error'); setMessage(invoiceId ? `Hóa đơn đã lưu. ${err.message} Không tạo lại hóa đơn; kiểm tra thẻ liệu trình.` : err.message) } finally { if (invoiceId) { setSavedInvoiceId(invoiceId); setForm(current => ({ ...current, wallet_used: body.wallet_used, paid_amount: body.paid_amount, paidAmountEdited: true })); setPage(1); qc.invalidateQueries({ queryKey: ['invoices'] }); qc.invalidateQueries({ queryKey: ['treatments'] }); qc.invalidateQueries({ queryKey: ['dashboard-treatments'] }); qc.invalidateQueries({ queryKey: ['customers'] }); qc.invalidateQueries({ queryKey: ['products'] }) } submitLock.current = false; setSaving(false) } }
   function formContent() { return <form className="form-stack" onSubmit={submit}><fieldset disabled={Boolean(savedInvoiceId) || saving} className="invoice-saved-fields" style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'contents' }}>
     <div className="invoice-header-fields"><SearchPicker resource="customers" label="Khách hàng" required value={form.customer_id} initialLabel={form.customer_name} onCreate={name => setCustomerDraft({ fullname: name, phone_number: '', date_of_birth: '', address: '', note: '' })} onChange={c => setForm(f => ({ ...f, customer_id: c?.id || "", customer_name: c?.fullname || "", wallet_balance: Number(c?.wallet_balance || 0) + (Number(c?.id) === Number(selected.customer_id) ? Number(selected.wallet_used || 0) : 0), total_debt: c?.total_debt || 0, wallet_used: undefined, paid_amount: undefined, paidAmountEdited: false }))} />{manager && !selected.id && <><label className="field">Cơ sở<MobileSelect value={form.branch_id || branchId || ''} onChange={e => setForm(f => ({ ...f, branch_id: e.target.value }))} required><option value="">Chọn cơ sở</option>{branches.data?.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</MobileSelect></label></>}<label className="field invoice-date-field">Ngày hóa đơn<DateInput aria-label="Ngày hóa đơn" max={today()} value={dateOnly(form.invoice_date)} onChange={value => setForm(f => ({ ...f, invoice_date: value }))} /></label></div>{form.customer_id && <p className="helper-text"><span>Khách còn nợ: <DebtAmount value={form.total_debt ?? 0} /></span> · Số dư ví: {formatCurrency(form.wallet_balance ?? 0)}</p>}
-    {(form.items || []).map((item, index) => <div className="line-item compact-invoice-line" key={index}><div className="invoice-line-scroll"><div className="invoice-line-controls"><div className="invoice-item-main"><div className="product-entry-scroll"><div className="product-entry-row"><div className="product-picker-stack"><SearchPicker resource="products" label="Sản phẩm / dịch vụ" required value={item.product_id} initialLabel={item.product_name} onChange={p => chooseProduct(index, p || { id: '', name: '', price: 0 })} />{Boolean(Number(item.is_product)) && <p className="helper-text stock-hint">Tồn kho: {item.inventory?.length ? item.inventory.map(entry => `${entry.branch_name || 'Cơ sở của bạn'}: ${entry.quantity}`).join(' · ') : '0'}</p>}</div><div className="invoice-quantity-options"><label className="field quantity-field">{item.treatmentConfigured && !item.serviceChildren?.length ? 'Số buổi' : 'Số lượng'}<input aria-label={item.treatmentConfigured && !item.serviceChildren?.length ? 'Số buổi liệu trình' : 'Số lượng'} required type="number" min="1" max={item.treatmentConfigured && !item.serviceChildren?.length ? 2147483647 : item.serviceChildren?.length ? 1 : 999} readOnly={Boolean(item.serviceChildren?.length)} value={item.treatmentConfigured && !item.serviceChildren?.length ? (item.treatmentTotalSessions === null ? '' : item.treatmentTotalSessions ?? 1) : item.quantity ?? ''} disabled={item.treatmentConfigured && !item.serviceChildren?.length && item.treatmentTotalSessions === null} onChange={e => updateLine(index, item.treatmentConfigured && !item.serviceChildren?.length ? 'treatmentTotalSessions' : 'quantity', e.target.value)} /></label></div><label className="field money-field">Đơn giá<MoneyInput required value={item.unit_price ?? ''} onChange={value => updateLine(index, 'unit_price', value)} /></label><label className="field percent-field">Giảm (%)<input type="number" min="0" max="100" step="any" value={item.discount_percent ?? 0} onChange={e => updateLine(index, 'discount_percent', e.target.value)} /></label><label className="field money-field">Giảm (đ)<MoneyInput value={item.discount_amount ?? 0} onChange={value => updateLine(index, 'discount_amount', value)} /></label><p className="line-total"><span>Sau giảm</span><strong>{formatCurrency(lineTotal(item))}</strong></p><div className="invoice-line-actions-row"><div className="invoice-line-execution-actions">{executionChoice(item, index)}{!Number(item.is_product) && !selected.id && <InvoiceSessionActions line={item} onChange={(key, value) => updateLine(index, key, value)} />}</div><div className="invoice-line-note-actions"><div className="invoice-line-top-actions invoice-item-actions"><InvoiceConsultantPicker consultants={item.consultants || []} staffs={staffs.data || []} onChange={value => updateLine(index, 'consultants', value)} /><button type="button" className="icon-btn line-delete" aria-label="Bỏ dòng" title="Bỏ dòng" onClick={() => setForm(f => syncInvoicePayment(f, synchronizeInvoiceDiscount({ ...f, items: f.items.filter((_, n) => n !== index) })))}><Trash2 size={19} /></button></div></div></div></div></div></div>{<InvoiceServiceChildren editing={Boolean(selected.id)} children={item.serviceChildren} queries={childQueries} branchId={manager ? (form.branch_id || branchId) : branchId} onChange={children => updateLine(index, 'serviceChildren', children)} />}</div></div></div>)}<button type="button" className="btn secondary add-line-btn" onClick={() => setForm(f => syncInvoicePayment(f, synchronizeInvoiceDiscount({ ...f, items: [...f.items, { product_id: '', quantity: 1, unit_price: 0, discount_percent: 0, discount_amount: 0, consultants: [] }] })))}><Plus size={15} />Thêm sản phẩm / dịch vụ</button>
+    {(form.items || []).map((item, index) => <div className="line-item compact-invoice-line" key={index}><div className="invoice-line-scroll"><div className="invoice-line-controls"><div className="invoice-item-main"><div className="product-entry-scroll"><div className="product-entry-row"><div className="product-picker-stack"><SearchPicker resource="products" label="Sản phẩm / dịch vụ" required value={item.product_id} initialLabel={item.product_name} onChange={p => chooseProduct(index, p || { id: '', name: '', price: 0 })} />{Boolean(Number(item.is_product)) && <p className="helper-text stock-hint">{stockHintText(item)}</p>}</div><div className="invoice-quantity-options"><label className="field quantity-field">{item.treatmentConfigured && !item.serviceChildren?.length ? 'Số buổi' : 'Số lượng'}<input aria-label={item.treatmentConfigured && !item.serviceChildren?.length ? 'Số buổi liệu trình' : 'Số lượng'} required type="number" min="1" max={item.treatmentConfigured && !item.serviceChildren?.length ? 2147483647 : item.serviceChildren?.length ? 1 : 999} readOnly={Boolean(item.serviceChildren?.length)} value={item.treatmentConfigured && !item.serviceChildren?.length ? (item.treatmentTotalSessions === null ? '' : item.treatmentTotalSessions ?? 1) : item.quantity ?? ''} disabled={item.treatmentConfigured && !item.serviceChildren?.length && item.treatmentTotalSessions === null} onChange={e => updateLine(index, item.treatmentConfigured && !item.serviceChildren?.length ? 'treatmentTotalSessions' : 'quantity', e.target.value)} /></label></div><label className="field money-field">Đơn giá<MoneyInput required value={item.unit_price ?? ''} onChange={value => updateLine(index, 'unit_price', value)} /></label><label className="field percent-field">Giảm (%)<input type="number" min="0" max="100" step="any" value={item.discount_percent ?? 0} onChange={e => updateLine(index, 'discount_percent', e.target.value)} /></label><label className="field money-field">Giảm (đ)<MoneyInput value={item.discount_amount ?? 0} onChange={value => updateLine(index, 'discount_amount', value)} /></label><p className="line-total"><span>Sau giảm</span><strong>{formatCurrency(lineTotal(item))}</strong></p><div className="invoice-line-actions-row"><div className="invoice-line-execution-actions">{executionChoice(item, index)}{!Number(item.is_product) && !selected.id && <InvoiceSessionActions line={item} onChange={(key, value) => updateLine(index, key, value)} />}</div><div className="invoice-line-note-actions"><div className="invoice-line-top-actions invoice-item-actions"><InvoiceConsultantPicker consultants={item.consultants || []} staffs={staffs.data || []} onChange={value => updateLine(index, 'consultants', value)} /><button type="button" className="icon-btn line-delete" aria-label="Bỏ dòng" title="Bỏ dòng" onClick={() => setForm(f => syncInvoicePayment(f, synchronizeInvoiceDiscount({ ...f, items: f.items.filter((_, n) => n !== index) })))}><Trash2 size={19} /></button></div></div></div></div></div></div>{<InvoiceServiceChildren editing={Boolean(selected.id)} children={item.serviceChildren} queries={childQueries} branchId={manager ? (form.branch_id || branchId) : branchId} onChange={children => updateLine(index, 'serviceChildren', children)} />}</div></div></div>)}<button type="button" className="btn secondary add-line-btn" onClick={() => setForm(f => syncInvoicePayment(f, synchronizeInvoiceDiscount({ ...f, items: [...f.items, { product_id: '', quantity: 1, unit_price: 0, discount_percent: 0, discount_amount: 0, consultants: [] }] })))}><Plus size={15} />Thêm sản phẩm / dịch vụ</button>
     {childrenUnavailable && <p role="alert" className="form-alert">Đang tải hoặc chưa tải được dịch vụ con. Không thể lưu khi dữ liệu chưa đầy đủ. <button type="button" className="btn secondary" onClick={() => childQueries.forEach(query => query.refetch())}>Tải lại dịch vụ con</button></p>}
     <div className="field-grid compact-discount-fields"><label className="field">Giảm đơn (%)<input type="number" min="0" max="100" value={form.discount_percent ?? 0} onChange={e => changeDiscount('discount_percent', e.target.value)} /></label><label className="field">Giảm đơn (đ)<MoneyInput value={form.discount_amount ?? 0} onChange={value => changeDiscount('discount_amount', value)} /></label></div>
     <section className="invoice-summary" aria-label="Thanh toán hóa đơn">
